@@ -1,0 +1,694 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Покер-тренажёр</title>
+<meta name="claude:search" content="Адаптивный тренажёр по техасскому холдему для турниров 6-max и 8-max в форматах гипер, турбо и классика. Раздачи показаны на картинке стола, игрок выбирает действие, а тренажёр разбирает ошибки, повторяет слабые места и ведёт статистику по темам. Похож на Duolingo, только для покера: олл-ин или пас, коллы олл-инов, защита блайндов, игра на флопе и ривере, пузырь.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#edf2ee,#0b1310);--card:light-dark(#ffffff,#15201b);--ink:light-dark(#13201a,#e5eee9);--mut:light-dark(#56675e,#93a59c);--line:light-dark(#d5ded8,#26352e);--chip:light-dark(#e3ebe6,#1c2a23);--felt:#0e6b43;--felt2:#0a5233;--acc:#e23b4e;--gold:#e8b23a;--ok:#1d9a5a;--bad:#d6374a;--warn:#c98712}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Rubik,system-ui,sans-serif;overflow-x:clip}
+button,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none}
+button:focus-visible,select:focus-visible,textarea:focus-visible,summary:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+h1,h2,h3{margin:0;line-height:1.1;font-weight:600}
+p{margin:0}
+.wrap{max-width:760px;margin:0 auto;padding:0 16px}
+.mut{color:var(--mut)}
+.scroll{overflow-x:auto}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.btn{display:flex;align-items:center;justify-content:center;gap:8px;min-height:50px;padding:10px 18px;border-radius:14px;font-weight:600;width:100%;font-size:17px}
+.btn.pri{background:var(--gold);color:#2b1d00}
+.btn.ghost{background:rgba(255,255,255,.12);color:#fff;border:1px solid rgba(255,255,255,.35)}
+.btn.sec{background:var(--card);border:1px solid var(--line);color:var(--ink)}
+.btn.red{background:var(--acc);color:#fff}
+.band{background:var(--felt);color:#fff;padding:18px 0 22px}
+.band h1{font-size:34px;margin:10px 0 14px}
+.seg{display:inline-flex;background:rgba(0,0,0,.22);border-radius:12px;padding:3px;gap:2px;margin:0 6px 6px 0}
+.seg button{min-height:38px;padding:4px 12px;border-radius:9px;color:#d9eee3;font-size:15px}
+.seg button.on{background:#fff;color:var(--felt2);font-weight:600}
+.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-bottom:12px}
+.kpis div{background:rgba(0,0,0,.2);border-radius:12px;padding:8px 10px}
+.kpis b{display:block;font-size:22px;line-height:1.2}
+.kpis span{font-size:13px;color:#cfe6da}
+@media(max-width:480px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.goal{height:8px;border-radius:9px;background:rgba(0,0,0,.25);margin:0 0 16px;overflow:hidden}
+.goal i{display:block;height:100%;background:var(--gold);border-radius:9px}
+.stack{display:grid;gap:10px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px 16px}
+.sec-h{font-size:20px;margin:24px 0 10px}
+.skills{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:10px}
+.sk{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:12px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px 14px}
+.sk .ic{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;font-size:22px;background:var(--chip);color:var(--felt)}
+.sk .ic.l0{color:var(--mut)}
+.sk h3{font-size:16px;font-weight:600}
+.sk .meta{font-size:13px;color:var(--mut)}
+.dots{display:flex;gap:3px;margin-top:4px}
+.dots i{width:16px;height:5px;border-radius:3px;background:var(--line)}
+.dots i.f{background:var(--gold)}
+.sk{text-align:left;width:100%;color:var(--ink)}.sk:hover{border-color:var(--felt)}.sk .meta{display:block}.sk .go{font-size:28px;color:var(--mut);padding:0 4px}
+.focus{border-left:0;background:var(--card)}
+.focus li{margin:6px 0}
+.focus ul{margin:6px 0 0;padding-left:20px}
+</style>
+<main id="app" aria-live="polite"></main>
+<style>
+.qtop{display:flex;align-items:center;gap:12px;padding-top:14px;padding-bottom:6px}
+.qtop .x{width:44px;height:44px;border-radius:12px;font-size:20px;color:var(--mut)}
+.prog{flex:1;height:12px;background:var(--chip);border-radius:9px;overflow:hidden}
+.prog i{display:block;height:100%;background:var(--ok);border-radius:9px;transition:width .3s}
+.cnt{font-size:14px;color:var(--mut);font-variant-numeric:tabular-nums}
+.tags{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 8px}
+.tag{font-size:13px;padding:3px 10px;border-radius:20px;background:var(--chip);color:var(--ink)}
+.tag.red{background:var(--acc);color:#fff}
+.tag.gold{background:var(--gold);color:#2b1d00}
+.tblwrap{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:6px 4px}
+.tbl{width:100%;max-width:560px;display:block;margin:0 auto}
+.tbl text{text-anchor:middle;font-family:Rubik,system-ui,sans-serif}
+.rail{fill:#4a2f1b}.felt{fill:var(--felt)}
+.seat rect{fill:var(--card);stroke:var(--line);stroke-width:1}
+.seat.me rect{stroke:var(--gold);stroke-width:2.5}
+.seat.fold{opacity:.45}
+.sp{font-size:12px;fill:var(--mut)}.ss{font-size:13px;font-weight:600;fill:var(--ink)}
+.pot{font-size:13px;fill:#fff;font-weight:600}
+.bet{font-size:12.5px;fill:#fff;font-weight:600}
+.bet.l{text-anchor:start!important}
+.chipc{fill:var(--gold);stroke:#fff;stroke-width:1.5}
+.dbtn{fill:#fff;stroke:#333}.dtx{font-size:11px;font-weight:700;fill:#222}
+.cd rect{fill:#fff;stroke:#b9bfbb}.cd text{font-weight:700}
+.rd{fill:#d0263b}.bk{fill:#15181a}
+.sit{font-size:17px;margin:12px 0 14px;line-height:1.45}
+.opts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));gap:10px;margin-bottom:14px}
+.opt{min-height:54px;border-radius:14px;background:var(--card);border:2px solid var(--line);font-weight:600;padding:8px 12px;font-size:16px}
+.opt:hover:not(:disabled){border-color:var(--felt)}
+.opt:disabled{cursor:default}
+.opt.right{border-color:var(--ok);background:color-mix(in srgb,var(--ok) 16%,var(--card))}
+.opt.fine{border-color:var(--warn);background:color-mix(in srgb,var(--warn) 14%,var(--card))}
+.opt.wrong{border-color:var(--bad);background:color-mix(in srgb,var(--bad) 14%,var(--card))}
+.fbk{border-radius:16px;padding:14px 16px;margin-bottom:18px;border:2px solid}
+.fbk.ok{border-color:var(--ok)}.fbk.fine{border-color:var(--warn)}.fbk.bad{border-color:var(--bad)}
+.fbk h3{font-size:20px;margin-bottom:6px}
+.fbk.ok h3{color:var(--ok)}.fbk.fine h3{color:var(--warn)}.fbk.bad h3{color:var(--bad)}
+.fbk p{margin:6px 0}
+.eqb{margin:10px 0 4px;display:grid;gap:6px}
+.eqb div{display:grid;grid-template-columns:120px minmax(0,1fr) 44px;gap:8px;align-items:center;font-size:14px}
+.eqb span.b{height:10px;border-radius:6px;background:var(--chip);overflow:hidden}
+.eqb span.b i{display:block;height:100%}
+.mc{display:inline-block;background:#fff;color:#15181a;border:1px solid #b9bfbb;border-radius:5px;padding:0 4px;font-weight:700;font-size:14px;margin-right:2px}
+.mc.r{color:#d0263b}
+.numrow{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,140px);gap:10px;align-items:center;margin-bottom:6px}
+.numrow input{min-height:54px;border-radius:14px;border:2px solid var(--line);background:var(--card);color:var(--ink);font:600 20px Rubik,system-ui,sans-serif;padding:0 14px;width:100%}
+.numrow span{font-size:20px;font-weight:600}
+.loss{color:var(--bad);font-weight:600}
+.tmr{display:flex;align-items:center;gap:10px;margin:0 0 8px}.tmbar{flex:1;height:8px;border-radius:6px;background:var(--chip);overflow:hidden}.tmbar i{display:block;height:100%;width:100%;background:var(--gold)}#tmt{font-size:14px;font-variant-numeric:tabular-nums;color:var(--mut);min-width:36px;text-align:right}
+.err{color:var(--bad);font-size:14px;min-height:20px;margin:0 0 10px}
+</style>
+<style>
+.resb{text-align:center}
+.big{font-size:64px;font-weight:700;line-height:1}
+.ri{background:var(--card);border:1px solid var(--line);border-radius:16px;margin-bottom:10px}
+.ri summary{display:flex;align-items:center;gap:10px;padding:12px 14px;cursor:pointer;list-style:none;min-height:52px}
+.ri summary::-webkit-details-marker{display:none}
+.ri .num{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font-size:13px;font-weight:600;flex:none;color:#fff}
+.ri.ok .num{background:var(--ok)}.ri.fine .num{background:var(--warn)}.ri.bad .num{background:var(--bad)}
+.ri .rt{flex:1;font-weight:500}
+.ri .vd{font-size:13px;color:var(--mut)}
+.rb{padding:0 14px 14px;display:grid;gap:8px}
+.lst{margin:0;padding-left:20px}.lst li{margin:6px 0}
+.bars{display:grid;gap:10px}
+.bar{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px}
+.bar .t{height:10px;border-radius:6px;background:var(--chip);overflow:hidden;grid-column:1/-1}
+.bar .t i{display:block;height:100%;border-radius:6px}
+.bar .n{font-size:13px;color:var(--mut)}
+.chart{width:100%;display:block}
+.chart text{font-size:12px;fill:var(--mut);font-family:Rubik,system-ui,sans-serif}
+.k4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+@media(max-width:480px){.k4{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.k4 div{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 12px}
+.k4 b{display:block;font-size:24px}.k4 span{font-size:13px;color:var(--mut)}
+</style>
+<style>
+.ctl{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));gap:8px;margin:8px 0 12px}
+.sl{display:grid;gap:2px;font-size:13px;color:var(--mut)}.sl select{width:100%}
+select{min-height:44px;border-radius:12px;border:1px solid var(--line);background:var(--card);padding:0 12px;font-size:16px}
+.grid{display:grid;grid-template-columns:repeat(13,minmax(32px,1fr));gap:2px;min-width:440px}
+.gc{aspect-ratio:1;display:flex;align-items:center;justify-content:center;font-size:12px;border-radius:4px;background:var(--chip);color:var(--mut);font-weight:500}
+.gc.in{background:var(--ok);color:#fff}.gc.bd{background:var(--warn);color:#fff}
+.legend{display:flex;flex-wrap:wrap;gap:12px;font-size:14px;margin:10px 0}
+.legend i{display:inline-block;width:14px;height:14px;border-radius:3px;vertical-align:-2px;margin-right:5px}
+.phase{display:grid;grid-template-columns:96px minmax(0,1fr);gap:12px;padding:12px 0;border-bottom:1px solid var(--line)}
+.phase b{font-size:18px;color:var(--felt)}
+.lesson{background:var(--card);border:1px solid var(--line);border-radius:16px;margin-bottom:10px}
+.lesson summary{padding:14px 16px;font-weight:600;cursor:pointer;min-height:52px}
+.lesson .lb{padding:0 16px 16px;display:grid;gap:8px}
+table.t{border-collapse:collapse;width:100%;font-size:15px}
+table.t td,table.t th{padding:8px 6px;border-bottom:1px solid var(--line);text-align:left}
+table.t th{font-weight:600;color:var(--mut);font-size:13px}
+.row{display:flex;flex-wrap:wrap;gap:8px}
+.row .btn{width:auto;flex:1 1 140px}
+.opt-row{display:flex;flex-wrap:wrap;gap:6px}
+.opt-row button{min-height:44px;padding:0 14px;border-radius:12px;background:var(--chip);font-weight:500}
+.opt-row button.on{background:var(--felt);color:#fff}
+textarea{width:100%;min-height:110px;border-radius:12px;border:1px solid var(--line);background:var(--card);padding:10px;font-size:14px}
+.note{font-size:14px;color:var(--mut)}
+</style>
+<nav id="nav" aria-label="Разделы">
+<style>
+#nav{position:sticky;bottom:0;background:var(--card);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(4,1fr);padding-bottom:env(safe-area-inset-bottom);margin-top:28px}
+#nav[hidden]{display:none}
+#nav button{min-height:58px;font-size:14px;font-weight:500;color:var(--mut);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
+#nav button b{font-size:20px;line-height:1}
+#nav button.on{color:var(--felt)}
+</style>
+<button data-a="nav" data-v="home"><b>♠</b>Тренировка</button>
+<button data-a="nav" data-v="stats"><b>♦</b>Статистика</button>
+<button data-a="nav" data-v="learn"><b>♣</b>Учебник</button>
+<button data-a="nav" data-v="set"><b>♥</b>Настройки</button>
+</nav>
+<script>
+{
+const $=s=>document.querySelector(s);
+const app=$('#app');
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const R='23456789TJQKA',SG='♠♥♦♣';
+const rnd=(a,b)=>a+Math.random()*(b-a),ri=(a,b)=>Math.floor(rnd(a,b+1)),pick=a=>a[Math.floor(Math.random()*a.length)];
+const r1=x=>Math.round(x*10)/10,fm=x=>String(r1(x)).replace('.',','),pc=x=>Math.round(x);
+const rname=r=>r===8?'10':R[r];
+const clone=o=>JSON.parse(JSON.stringify(o));
+const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;};
+const wpick=(l,w)=>{let t=w.reduce((a,b)=>a+b,0);if(t<=0)return pick(l);let x=Math.random()*t;for(let i=0;i<l.length;i++){x-=w[i];if(x<=0)return l[i];}return l[l.length-1];};
+const ymd=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const today=()=>ymd(new Date());
+
+/* ---------- руки и диапазоны ---------- */
+const HANDS=[];
+for(let i=12;i>=0;i--)for(let j=i;j>=0;j--){if(i===j)HANDS.push(R[i]+R[j]);else HANDS.push(R[i]+R[j]+'s',R[i]+R[j]+'o');}
+const kInfo=k=>{const hi=R.indexOf(k[0]),lo=R.indexOf(k[1]);return{hi,lo,pair:hi===lo,su:k[2]==='s'};};
+const nCombo=k=>k.length===2?6:k[2]==='s'?4:12;
+const BASE=[30,32.3,33,33.8,34,35,37,39.5,42,44.5,47,50.2,55],STEP=[1.4,1.4,1.4,1.4,1.4,1.4,1.4,1.35,1.3,1.25,1.2,1.1,.94];
+function eqS(k){const{hi,lo,pair,su}=kInfo(k);if(pair)return 50.3+2.9*hi;const gap=hi-lo-1;let c=gap===0?1.2:gap===1?.6:gap===2?.2:0;if(hi>=10)c*=.5;return BASE[hi]+STEP[hi]*lo+c+(su?2.8+(gap<=1?.4:0):0);}
+function plS(k){const{hi,lo,pair,su}=kInfo(k);let v=eqS(k);if(pair)return v+3;const gap=hi-lo-1;if(su)v+=2.2;if(gap===0)v+=1.5;else if(gap===1)v+=.7;if(!su&&lo<=5&&hi>=9)v-=1.5;return v;}
+function pctMap(f){const a=HANDS.map(k=>[k,f(k)]).sort((x,y)=>y[1]-x[1]),m={};let cum=0;for(const[k]of a){const n=nCombo(k);m[k]=(cum+n/2)/1326*100;cum+=n;}return m;}
+const PA=pctMap(eqS),PP=pctMap(plS);
+function combos(k){const{hi,lo,pair,su}=kInfo(k),o=[];for(let a=0;a<4;a++)for(let b=0;b<4;b++){if(pair){if(a<b)o.push([hi*4+a,lo*4+b]);}else if(su?a===b:a!==b)o.push([hi*4+a,lo*4+b]);}return o;}
+const kOf=(a,b)=>{let x=a>>2,y=b>>2;if(x===y)return R[x]+R[y];const s=(a&3)===(b&3);if(x<y)[x,y]=[y,x];return R[x]+R[y]+(s?'s':'o');};
+const deal=k=>{const c=pick(combos(k));return Math.random()<.5?c:[c[1],c[0]];};
+const rCache={};
+function rangeC(X){const key=Math.max(1,Math.round(X));if(rCache[key])return rCache[key];const o=[];for(const k of HANDS)if(PA[k]<=key)o.push(...combos(k));return rCache[key]=o;}
+function kn(k){const i=kInfo(k);if(i.pair)return 'Пара '+rname(i.hi)+rname(i.hi);return rname(i.hi)+rname(i.lo)+(i.su?' одномастные':' разномастные');}
+const cs=c=>rname(c>>2)+SG[c&3];
+
+/* ---------- оценка руки ---------- */
+function sh(m){const mm=(m<<1)|((m>>12)&1);for(let t=13;t>=4;t--)if(((mm>>(t-4))&31)===31)return t-1;return -1;}
+function ev(cards){const rc=new Array(13).fill(0),sc=[0,0,0,0],sm=[0,0,0,0];let all=0;
+for(const c of cards){const r=c>>2,s=c&3;rc[r]++;sc[s]++;sm[s]|=1<<r;all|=1<<r;}
+const enc=(cat,ks)=>{let k=0;for(let i=0;i<5;i++)k=k*13+(ks[i]||0);return cat*1e6+k;};
+let f=-1;for(let s=0;s<4;s++)if(sc[s]>=5)f=s;
+if(f>=0){const h=sh(sm[f]);if(h>=0)return enc(8,[h]);}
+const q=[],t=[],p=[],sg=[];for(let r=12;r>=0;r--){if(rc[r]===4)q.push(r);else if(rc[r]===3)t.push(r);else if(rc[r]===2)p.push(r);else if(rc[r]===1)sg.push(r);}
+if(q.length){const k=[...t,...p,...sg].sort((a,b)=>b-a)[0];return enc(7,[q[0],k||0]);}
+if(t.length&&(t.length>1||p.length)){const pp=Math.max(t.length>1?t[1]:-1,p.length?p[0]:-1);return enc(6,[t[0],pp]);}
+if(f>=0){const ks=[];for(let r=12;r>=0&&ks.length<5;r--)if(sm[f]>>r&1)ks.push(r);return enc(5,ks);}
+const h=sh(all);if(h>=0)return enc(4,[h]);
+if(t.length)return enc(3,[t[0],...sg.slice(0,2)]);
+if(p.length>=2){const k=[...p.slice(2),...sg].sort((a,b)=>b-a)[0];return enc(2,[p[0],p[1],k||0]);}
+if(p.length)return enc(1,[p[0],...sg.slice(0,3)]);
+return enc(0,sg.slice(0,5));}
+function equity(hand,range,board=[],it=2500){const used=new Set([...hand,...board]);const rc=range.filter(v=>!used.has(v[0])&&!used.has(v[1]));if(!rc.length)return 50;const deck=[];for(let c=0;c<52;c++)if(!used.has(c))deck.push(c);const need=5-board.length,pk=[];let w=0;
+for(let i=0;i<it;i++){const v=rc[(Math.random()*rc.length)|0];pk.length=0;while(pk.length<need){const c=deck[(Math.random()*deck.length)|0];if(c===v[0]||c===v[1]||pk.includes(c))continue;pk.push(c);}const bb=board.concat(pk),a=ev(hand.concat(bb)),b=ev(v.concat(bb));w+=a>b?1:a===b?.5:0;}
+return w/it*100;}
+const fullDeck=()=>shuffle([...Array(52).keys()]);
+
+/* ---------- классификация руки после флопа ---------- */
+const MON={2:'две пары',3:'сет или трипс',4:'стрит',5:'флеш',6:'фулл-хаус',7:'каре',8:'стрит-флеш'};
+const CN={overpair:'оверпара (пара выше всех карт стола)',tpgk:'топ-пара с хорошим кикером',tpwk:'топ-пара со слабым кикером',mid:'средняя пара',low:'слабая пара',pairdraw:'пара плюс дро',combo:'комбо-дро (флеш-дро и стрит-дро)',fd:'флеш-дро',oesd:'двухстороннее стрит-дро',gut:'гатшот (стрит-дро в одну карту)',over:'нет пары, но есть карта выше стола',air:'ничего: ни пары, ни дро',ahigh:'нет пары, только туз'};
+function classify(h,b){const all=h.concat(b),hc=Math.floor(ev(all)/1e6),bc=Math.floor(ev(b)/1e6);
+const br=b.map(c=>c>>2),ub=[...new Set(br)].sort((x,y)=>y-x),top=ub[0],r=[h[0]>>2,h[1]>>2].sort((x,y)=>y-x),pk=r[0]===r[1],bs=new Set(br),river=b.length>=5;
+let cat=null,pair=null;
+if(hc>=4&&hc>bc)cat='monster';
+else if(hc===3&&bc<3&&(pk?bs.has(r[0]):(bs.has(r[0])||bs.has(r[1]))))cat='monster';
+else if(hc===2&&!pk&&bs.has(r[0])&&bs.has(r[1])&&bc===0)cat='monster';
+if(!cat){if(pk){if(r[0]>top)pair='overpair';else if(ub.length>1&&r[0]>ub[1])pair='mid';else pair='low';}
+else{const m=r.filter(x=>bs.has(x));if(m.length){const mr=m[0],o=r[0]===mr?r[1]:r[0];if(mr===top)pair=(o>=9)?'tpgk':'tpwk';else if(mr===ub[1])pair='mid';else pair='low';}}}
+let fd=false,sd=null,outs=0;
+if(!river){for(let s=0;s<4;s++){const a=h.filter(c=>(c&3)===s),bn=b.filter(c=>(c&3)===s).length;if(a.length+bn===4&&(a.length===2||(a.length===1&&(a[0]>>2)>=11)))fd=true;}
+let am=0,bm=0;all.forEach(c=>am|=1<<(c>>2));b.forEach(c=>bm|=1<<(c>>2));
+if(sh(am)<0){let n=0;for(let x=0;x<13;x++){if(am>>x&1)continue;if(sh(am|1<<x)>=0&&sh(bm|1<<x)<0)n++;}sd=n>=2?'oesd':n===1?'gut':null;}
+outs=(fd?9:0)+(sd==='oesd'?8:sd==='gut'?4:0)-(fd&&sd?(sd==='oesd'?2:1):0);}
+if(!cat){if(pair)cat=outs>=8?'pairdraw':pair;else if(outs>=12)cat='combo';else if(fd)cat='fd';else if(sd==='oesd')cat='oesd';else if(sd==='gut')cat='gut';else if(!river&&(r[1]>top||(r[0]===12&&r[0]>top)))cat='over';else if(river&&r[0]===12)cat='ahigh';else cat='air';}
+return{cat,hc,outs,fd,sd,pair};}
+function hdesc(c){if(c.cat==='monster')return 'очень сильная рука — '+MON[c.hc];let s=CN[c.cat];if(c.outs&&!['combo','fd','oesd','gut'].includes(c.cat))s+=` (${c.outs} аутов)`;if(['combo','fd','oesd','gut'].includes(c.cat))s+=` — ${c.outs} аутов`;return s;}
+function texture(b){const sc=[0,0,0,0];b.forEach(c=>sc[c&3]++);const ms=Math.max(...sc),rs=b.map(c=>c>>2).sort((x,y)=>y-x),paired=new Set(rs).size<rs.length,spread=rs[0]-rs[rs.length-1];
+if(ms===3)return 'wet';if(!paired&&ms===2&&spread<=5)return 'wet';if(!paired&&spread<=4&&rs[0]<=9)return 'wet';
+if(ms===1&&rs[0]>=10&&(paired||(rs[0]-rs[1]>=3&&rs[1]-rs[2]>=2)))return 'dry';return 'mid';}
+function scary(b){const sc=[0,0,0,0];b.forEach(c=>sc[c&3]++);if(Math.max(...sc)>=3)return 'flush';let m=0;b.forEach(c=>m|=1<<(c>>2));const mm=(m<<1)|((m>>12)&1);for(let t=4;t<=13;t++){let n=0;for(let j=0;j<5;j++)if(mm>>(t-j)&1)n++;if(n>=4)return 'straight';}return '';}
+function dealPost(nb,cats,lim,chk){for(let t=0;t<6000;t++){const d=fullDeck(),hand=[d[0],d[1]];if(PP[kOf(hand[0],hand[1])]>lim)continue;const board=d.slice(2,2+nb);if(chk&&!chk(board))continue;const c=classify(hand,board);if(!cats.includes(c.cat))continue;return{hand,board,c};}return null;}
+const bstr=b=>b.map(cs).join(' ');
+
+/* ---------- турнирная математика ---------- */
+const POS={6:['UTG','HJ','CO','BTN','SB','BB'],8:['UTG','UTG+1','MP','HJ','CO','BTN','SB','BB']};
+const PD={UTG:'первый после блайндов','UTG+1':'второй после блайндов',MP:'середина стола',HJ:'за два места до кнопки',CO:'катофф, перед кнопкой',BTN:'кнопка, ходишь последним',SB:'малый блайнд',BB:'большой блайнд'};
+const behind=(p,N)=>N-1-POS[N].indexOf(p);
+const grp=n=>n>=4?'early':n===3?'mid':n===2?'late':'sb';
+const PT={1:[85,65,55,48],2:[60,45,37,31],3:[45,33,27,22],4:[37,26,21,17],5:[30,21,17,14],6:[25,18,14,11],7:[22,16,12,10]},PS=[5,8,11,14];
+function pushPct(n,s){const t=PT[Math.min(7,Math.max(1,n))];if(s<=5)return Math.min(100,t[0]+(5-s)*6);if(s>=14)return Math.max(t[3]*.6,t[3]-(s-14)*1.2);for(let i=0;i<3;i++)if(s<=PS[i+1]){const f=(s-PS[i])/(PS[i+1]-PS[i]);return t[i]+(t[i+1]-t[i])*f;}return t[3];}
+const OP={1:45,2:48,3:30,4:22,5:17,6:14,7:12};const openPct=n=>OP[Math.min(7,Math.max(1,n))];
+const DEEP={hyper:[20,60],turbo:[25,90],classic:[30,150]};
+const pot0=N=>N*.125;
+function posByGrp(N,g,excl=[]){const P=POS[N].filter(p=>p!=='BB'&&!excl.includes(p)),c=P.filter(p=>grp(behind(p,N))===g);return pick(c.length?c:P);}
+function mkSeats(N,hp,hs){return POS[N].map(p=>({p,s:p===hp?hs:Math.max(3,r1(hs*rnd(.5,1.7))),b:p==='SB'?.5:p==='BB'?1:0,f:false,ai:false}));}
+const stg=hs=>hs>=40?'глубокий стек':hs>=25?'средний стек':hs>=15?'короткий стек':'олл-ин или пас';
+
+const OPT={fold:['Пас',0],check:['Чек',0],limp:['Лимп',1],call:['Колл',1],raise:['Рейз',2],b33:['Ставка 1/3 банка',2],b75:['Ставка 3/4 банка',3],allin:['Олл-ин',3]};
+const op=(id,l)=>({id,l:l||OPT[id][0],a:OPT[id][1]});
+const ra=(inR,bd,yes,no='fold')=>({cor:[inR?yes:no],ok:bd?[inR?no:yes]:[]});
+let QN=0;
+const Qm=o=>Object.assign({id:Date.now().toString(36)+(QN++)+Math.random().toString(36).slice(2,5),N:S.set.max,board:[],ok:[],ex:[]},o);
+const spr=sk=>Math.max(5,18-12*((S.sk[sk]&&S.sk[sk].m)||0));
+function pickNear(m,X,sp,lim=100){if(Math.random()<.8){const c=HANDS.filter(k=>Math.abs(m[k]-X)<=sp&&m[k]<=lim);if(c.length)return pick(c);}for(let t=0;t<200;t++){const d=fullDeck(),k=kOf(d[0],d[1]);if(m[k]<=lim)return k;}return 'AKs';}
+const sgn=x=>(x>=0?'+':'−')+fm(Math.abs(x));
+function callRangePct(s,late,mult=1){const b=s<=5?30:s<=8?30-(s-5)*3.3:s<=11?20-(s-8)*2:s<=15?14-(s-11)*.75:11;return Math.min(65,b*(late?1.4:1)*mult);}
+function pushEV(hand,n,s,posted,N,X,kf){if(kf===undefined)kf=n===1?1:.9;const C=Math.max(3,Math.min(70,X*kf)),pf=Math.pow(1-C/100,n),A=N*.125,potNow=A+1.5,eq=equity(hand,rangeC(C),[],1500)/100,fin=2*s+A+Math.max(0,1.5-posted-1);return pf*potNow+(1-pf)*(eq*fin-(s-posted));}
+function evAgree(q,ev,yes){const inR=q.cor.includes(yes),other=inR?'fold':yes;q.ev={fold:0};q.ev[yes]=r1(ev);if((ev>0)!==inR){if(Math.abs(ev)<.5){if(!q.ok.includes(other))q.ok.push(other);q.ex.push('По расчёту ожидаемого выигрыша решение почти равное (разница меньше 0,5 бб), поэтому засчитаны оба варианта.');}else q.ev=null;}else q.ex.push(`${yes==='allin'?'Олл-ин':'Колл'} в среднем даёт ${sgn(ev)} бб по сравнению с пасом (с учётом того, как часто все сбрасывают и как часто ты выигрываешь при колле).`);return q;}
+const VLINE=(inR,yes,no,bd)=>(inR?yes:no)+(bd?' Рука на границе диапазона, поэтому второй вариант тоже засчитан.':'');
+
+/* ---------- генераторы задач ---------- */
+const G={};
+G.open=ctx=>{const N=S.set.max,g=ctx.split(':')[1],hp=posByGrp(N,g),n=behind(hp,N),[lo,hi]=DEEP[S.set.sp],hs=ri(lo,hi),X=openPct(n),k=pickNear(PP,X,spr('open')),pct=PP[k],seats=mkSeats(N,hp,hs),ix=POS[N].indexOf(hp);
+for(let i=0;i<ix;i++)seats[i].f=true;const sb=hp==='SB',inR=pct<=X,bd=Math.abs(pct-X)<=3;
+return Qm({sk:'open',ctx,seats,hero:hp,hs,hand:deal(k),key:k,pot:pot0(N),...ra(inR,bd,'raise'),
+text:`Все до тебя сбросили. Ты на ${hp} (${PD[hp]}), у тебя ${hs} бб.`,
+opts:[op('fold'),op('limp',sb?'Доливка до 1 бб':'Лимп (колл 1 бб)'),op('raise',sb?'Рейз до 3 бб':'Рейз до 2,2 бб')],
+ex:[`Первым в банк с ${hp} ${n===1?'(остался только BB)':`(после тебя ещё ${n} игрок${n<5?'а':'ов'})`} открываем рейзом примерно ${X}% рук.`,`${kn(k)} — это топ ${pc(pct)}% рук. `+VLINE(inR,'Входит в диапазон — рейз.','Не входит — пас.',bd),'Лимп первым в банк — ошибка: ты не забираешь блайнды сразу и пускаешь всех смотреть флоп дёшево. Только рейз или пас.']});};
+G.push=ctx=>{const N=S.set.max,g=ctx.split(':')[1],hp=posByGrp(N,g),n=behind(hp,N),hs=ri(4,15),X=pushPct(n,hs),k=pickNear(PA,X,spr('push')),pct=PA[k],seats=mkSeats(N,hp,hs),ix=POS[N].indexOf(hp);
+for(let i=0;i<ix;i++)seats[i].f=true;const sb=hp==='SB',inR=pct<=X,bd=Math.abs(pct-X)<=2.5,hand=deal(k);
+return evAgree(Qm({sk:'push',ctx,seats,hero:hp,hs,hand,key:k,pot:pot0(N),...ra(inR,bd,'allin'),
+text:`Все до тебя сбросили. Ты на ${hp} (${PD[hp]}), у тебя всего ${hs} бб.`,
+opts:sb?[op('fold'),op('limp','Доливка до 1 бб'),op('allin')]:[op('fold'),op('raise','Рейз до 2 бб'),op('allin')],
+ex:['Меньше 15 бб и ты первый в банке — только олл-ин или пас.',`С ${hp} при ${hs} бб в олл-ин идут примерно ${pc(X)}% рук.`,`${kn(k)} — топ ${pc(pct)}%. `+VLINE(inR,'Олл-ин.','Пас.',bd),sb?'Доливка с таким стеком — худший вариант: ты почти никогда не забираешь банк без вскрытия.':'Маленький рейз с таким стеком плох: если на него ответят олл-ином, придётся коллировать почти любой рукой. Олл-ин сразу чаще заставляет всех сбросить.']}),pushEV(hand,n,hs,sb?.5:0,N,X),'allin');};
+G.sb=ctx=>{const N=S.set.max,hp='SB',short=ctx==='sb:short',hs=short?ri(7,15):ri(16,25),seats=mkSeats(N,hp,hs);seats.forEach(x=>{if(x.p!=='SB'&&x.p!=='BB')x.f=true;});seats[N-1].s=ri(10,50);
+let k,pct,X,inR,bd,a,ex;
+if(short){X=pushPct(1,hs);k=pickNear(PA,X,spr('sb'));pct=PA[k];inR=pct<=X;bd=Math.abs(pct-X)<=2.5;a=ra(inR,bd,'allin');
+ex=[`Ты в SB с ${hs} бб, все сбросили, остался только BB. До 15 бб играем олл-ин или пас.`,`Против одного игрока олл-ин из SB очень широкий: около ${pc(X)}% рук.`,`${kn(k)} — топ ${pc(pct)}%. `+VLINE(inR,'Олл-ин.','Пас.',bd),'Доливка и маленький рейз на таком стеке — ошибки: BB часто ответит олл-ином, и ты либо потеряешь вложенное, либо заколлируешь в плохой ситуации.'];}
+else{X=45;k=pickNear(PP,X,spr('sb'));pct=PP[k];inR=pct<=X;bd=Math.abs(pct-X)<=3;a=ra(inR,bd,'raise');if(inR&&hs<=20&&PA[k]<=pushPct(1,15)*.6)a.ok.push('allin');
+ex=[`Ты в SB с ${hs} бб, все сбросили. С 16–25 бб рейзим примерно 45% рук, остальное пас.`,`${kn(k)} — топ ${pc(pct)}%. `+VLINE(inR,'Рейз.','Пас.',bd),'Доливка из SB — утечка: BB часто рейзит, и ты теряешь вложенное без борьбы.'];}
+const hand=deal(k),q=Qm({sk:'sb',ctx,seats,hero:hp,hs,hand,key:k,pot:pot0(N),...a,text:`Все сбросили до тебя. Ты в SB, у тебя ${hs} бб, у BB — ${seats[N-1].s} бб.`,
+opts:[op('fold'),op('limp','Доливка до 1 бб'),op('raise','Рейз до 2,5 бб'),op('allin')],ex});return short?evAgree(q,pushEV(hand,1,hs,.5,N,X),'allin'):q;};
+function callSpot(sk,ctx,vp,sv,hs,X,prem,txt,N=S.set.max,bonus=0){const hp='BB',rng=rangeC(X),eff=Math.min(sv,hs),A=N*.125,dead=vp==='SB'?0:.5,pot=2*eff+A+dead,call=eff-1,needRaw=call/(pot+bonus)*100,need=needRaw+prem;
+const want=Math.random()<.5;let k,hand,eq,best=null;for(let t=0;t<12;t++){k=pickNear(PA,Math.min(60,X*.7+4),20,80);hand=deal(k);eq=equity(hand,rng,[],1500);const d=Math.abs(eq-need);if((eq>=need)===want&&d<14){best=[k,hand];break;}if(!best||d<best[2])best=[k,hand,d];}k=best[0];hand=best[1];eq=equity(hand,rng,[],3000);
+const seats=mkSeats(N,hp,hs);seats.forEach(x=>{if(x.p!==vp&&x.p!==hp)x.f=true;});const v=seats.find(x=>x.p===vp);v.s=sv;v.b=sv;v.ai=true;
+const inR=eq>=need,bd=Math.abs(eq-need)<=2.5,ev=(eq-need)/100*(pot+bonus);
+const ex=[txt,bonus?`Ты покрываешь его стек, поэтому при выигрыше заберёшь его баунти — это примерно ${fm(bonus)} бб к банку.`:'',`Он идёт в олл-ин примерно с ${pc(X)}% рук. Твои шансы против этих рук: ${pc(eq)}%.`,prem?`Без пузыря хватило бы ${pc(needRaw)}%. Но вылет сейчас стоит всего приза, поэтому добавляем запас около ${prem}%: нужно примерно ${pc(need)}%.`:`Для выгодного колла нужно ${pc(need)}%: доплачиваешь ${fm(call)} бб, чтобы разыграть банк ${fm(pot)} бб${bonus?` плюс баунти ${fm(bonus)} бб`:''}.`,VLINE(inR,'Шансов хватает — колл.','Шансов не хватает — пас.',bd),`Колл в среднем даёт ${sgn(ev)} бб по сравнению с пасом.`];
+return Qm({N,ev:{call:r1(ev),fold:0},sk,ctx,seats,hero:hp,hs,hand,key:k,pot:A,...ra(inR,bd,'call'),nums:{eq:r1(eq),need:r1(need)},bub:sk==='bubble',
+text:`${vp} (${PD[vp]}) поставил олл-ин на ${fm(sv)} бб, остальные сбросили. Ты в BB, у тебя ${hs} бб.`,opts:[op('fold'),op('call',`Колл ${fm(call)} бб`)],ex});}
+G.call=ctx=>{const N=S.set.max,g=ctx.split(':')[1],vp=g==='vsSB'?'SB':posByGrp(N,g==='vsEarly'?'early':pick(['mid','late']),['SB']),sv=ri(4,16),hs=ri(Math.max(8,sv-3),35),X=Math.min(100,pushPct(behind(vp,N),sv));
+return callSpot('call',ctx,vp,sv,hs,X,0,`${vp} поставил олл-ин на ${fm(sv)} бб.`);};
+G.bb=ctx=>{const N=S.set.max,g=ctx.split(':')[1],vp=g==='vsSB'?'SB':g==='vsLate'?pick(['CO','BTN']):posByGrp(N,'early'),n=behind(vp,N),
+D=n>=5?25:n===4?30:n===3?40:n===2?55:65,T=n>=5?5:n===4?6:n===3?8:n===2?11:14,size=vp==='SB'?3:n>=4?2.3:2.2,hs=S.set.sp==='hyper'?ri(16,45):ri(20,70),k=pickNear(PP,pick([T,D,D]),spr('bb')),pct=PP[k],sh_=hs<=25,third=sh_?'allin':'raise';
+const seats=mkSeats(N,'BB',hs);seats.forEach(x=>{if(x.p!==vp&&x.p!=='BB')x.f=true;});const v=seats.find(x=>x.p===vp);v.b=size;
+let cor,ok=[],why;
+if(pct<=T){cor=[third];if(pct>T*.6)ok=['call'];why=`Сильная рука: ${sh_?'олл-ин':'повторный рейз (3-бет)'} — так ты забираешь банк сразу или играешь крупный банк с преимуществом.`;}
+else if(pct<=D){cor=['call'];if(Math.abs(pct-D)<=3)ok.push('fold');if(pct-T<=2)ok.push(third);why='Рука достаточно хорошая для защиты, но не для повторного рейза — колл.';}
+else{cor=['fold'];if(pct-D<=3)ok=['call'];why='Слишком слабая рука даже с хорошей ценой — пас.';}
+return Qm({sk:'bb',ctx,seats,hero:'BB',hs,hand:deal(k),key:k,pot:pot0(N),cor,ok,text:`${vp} открылся рейзом до ${fm(size)} бб, остальные сбросили. Ты в BB, у тебя ${hs} бб.`,
+opts:[op('fold'),op('call',`Колл ${fm(size-1)} бб`),sh_?op('allin'):op('raise',`3-бет до ${fm(size*(vp==='SB'?3:3.5))} бб`)],
+ex:[`Ты уже вложил 1 бб и ходишь последним до флопа, поэтому защищаешься широко. Против ${vp} защищают примерно ${D}% рук, из них около ${T}% самых сильных — повторным рейзом${sh_?' (с 25 бб и меньше — сразу олл-ином)':''}.`,`${kn(k)} — топ ${pc(pct)}%. ${why}`]});};
+G.vsopen=ctx=>{const N=S.set.max,P=POS[N],g=ctx.split(':')[1];let vp,hp;
+if(g==='sb'){vp='BTN';hp='SB';}else if(g==='late'){vp='CO';hp='BTN';}else{vp=posByGrp(N,'early',['HJ']);const after=P.slice(P.indexOf(vp)+1).filter(p=>p!=='SB'&&p!=='BB');hp=pick(after);}
+const T=g==='early'?4:g==='late'?7:12,C=g==='early'?9:g==='late'?15:0,size=g==='early'?2.3:2.2,[lo,hi]=DEEP[S.set.sp],hs=ri(Math.max(25,lo),hi),k=pickNear(PP,pick([T,C||T+4]),spr('vsopen')),pct=PP[k],info=kInfo(k);
+const seats=mkSeats(N,hp,hs);const vi=P.indexOf(vp),hi_=P.indexOf(hp);seats.forEach((x,i)=>{if(i<hi_&&i!==vi)x.f=true;});seats[vi].b=size;
+let cor,ok=[],why;
+if(pct<=T){cor=['raise'];if(g!=='sb'&&pct>T*.5)ok=['call'];why='Топ-рука против его диапазона — повторный рейз (3-бет).';}
+else if(g!=='sb'&&pct<=C){cor=['call'];if(Math.abs(pct-C)<=3)ok.push('fold');if(pct-T<=1.5)ok.push('raise');why='Хорошая рука, а ты играешь в позиции (ходишь после него) — колл.';}
+else if(g!=='sb'&&info.pair&&hs>=40){cor=['call'];ok=['fold'];why='Маленькая пара с глубоким стеком — колл ради сета: попадёшь примерно в 1 случае из 8 и часто выиграешь крупный банк.';}
+else if(g==='sb'&&pct<=T+3){cor=['fold'];ok=['raise'];why='На границе: из SB либо 3-бет, либо пас. Пас тут чуть надёжнее.';}
+else{cor=['fold'];if(g!=='sb'&&pct-C<=3)ok=['call'];why=g==='sb'?'Из SB без позиции колл — утечка. Либо 3-бет сильной рукой, либо пас.':'Слишком слабо против его рейза — пас.';}
+return Qm({sk:'vsopen',ctx,seats,hero:hp,hs,hand:deal(k),key:k,pot:pot0(N),cor,ok,text:`${vp} открылся рейзом до ${fm(size)} бб. Ты на ${hp} (${PD[hp]}), у тебя ${hs} бб.`,
+opts:[op('fold'),op('call',`Колл ${fm(size-(hp==='SB'?.5:0))} бб`),op('raise',`3-бет до ${fm(size*3)} бб`)],
+ex:[`Против рейза с ${vp} ${g==='sb'?'из SB играем «3-бет или пас»: примерно '+T+'% рук':'повторный рейз — примерно '+T+'% лучших рук, колл — ещё около '+(C-T)+'%'}.`,`${kn(k)} — топ ${pc(pct)}%. ${why}`]});};
+G.reshove=ctx=>{const N=S.set.max,P=POS[N],g=ctx.split(':')[1],vp=g==='vsEarly'?posByGrp(N,'early'):pick(['CO','BTN','SB']),after=P.slice(P.indexOf(vp)+1),hp=vp==='SB'?'BB':pick(after),hs=ri(10,25),sv=Math.max(hs+5,ri(20,55)),size=vp==='SB'?2.5:2.2,nv=behind(vp,N),
+Rb=nv>=5?7:nv===4?9:nv===3?12:nv===2?16:22,X=Math.min(70,Rb+(25-hs)*.5),k=pickNear(PA,X,spr('reshove')),pct=PA[k],inR=pct<=X,bd=Math.abs(pct-X)<=2.5,a=ra(inR,bd,'allin');
+if(hp==='BB'&&hs>=18&&!inR&&PP[k]<=X+12)a.ok.push('call');
+const seats=mkSeats(N,hp,hs);const vi=P.indexOf(vp),hi_=P.indexOf(hp);seats.forEach((x,i)=>{if(i<hi_&&i!==vi&&!(x.p==='SB'&&hp==='BB'&&vp!=='SB'))x.f=true;if(x.p==='SB'&&hp==='BB'&&vp!=='SB')x.f=true;});seats[vi].b=size;seats[vi].s=sv;
+const posted=hp==='BB'?1:hp==='SB'?.5:0,hand=deal(k);
+return (Qm({sk:'reshove',ctx,seats,hero:hp,hs,hand,key:k,pot:pot0(N),...a,text:`${vp} (у него ${fm(sv)} бб) открылся рейзом до ${fm(size)} бб. Ты на ${hp}, у тебя ${hs} бб.`,
+opts:[op('fold'),op('call',`Колл ${fm(size-posted)} бб`),op('allin')],
+ex:[`С 10–25 бб лучший ответ на рейз — олл-ин или пас. Против ${vp} олл-ином поверх рейза идёт примерно ${pc(X)}% рук.`,`${kn(k)} — топ ${pc(pct)}%. `+VLINE(inR,'Олл-ин.','Пас.',bd),'Колл с таким стеком — частая утечка: на флопе ты чаще промахиваешься и теряешь вложенное. Олл-ин сразу часто забирает весь банк без вскрытия.']}));};
+G.bubble=ctx=>{const N=S.set.max;
+if(ctx==='bub:call'){const vp=pick(['CO','BTN','SB']),hs=ri(9,20),sv=ri(35,70),X=Math.min(85,pushPct(behind(vp,N),10)*1.5);
+const q=callSpot('bubble',ctx,vp,sv,hs,X,7,`Пузырь: до призов остался 1 вылет. ${vp} с большим стеком (${sv} бб) поставил олл-ин — он покрывает тебя целиком.`);q.text=`Пузырь, до призов 1 вылет. ${vp} с большим стеком (${sv} бб) поставил олл-ин. Ты в BB, у тебя ${hs} бб.`;return q;}
+if(ctx==='bub:big'){const hp=pick(['CO','BTN','SB']),n=behind(hp,N),hs=ri(45,80),X=Math.min(80,openPct(n)*1.45),k=pickNear(PP,X,spr('bubble')),pct=PP[k],inR=pct<=X,bd=Math.abs(pct-X)<=3;
+const seats=mkSeats(N,hp,hs);seats.forEach((x,i)=>{if(x.p!==hp)x.s=ri(8,22);if(i<POS[N].indexOf(hp))x.f=true;});
+return Qm({sk:'bubble',ctx,bub:true,seats,hero:hp,hs,hand:deal(k),key:k,pot:pot0(N),...ra(inR,bd,'raise'),text:`Пузырь, до призов 1 вылет. Ты лидер по фишкам: ${hs} бб, у остальных 8–22 бб. Все сбросили до тебя, ты на ${hp}.`,
+opts:[op('fold'),op('raise','Рейз до 2,2 бб'),op('allin')],ex:['На пузыре средние и короткие стеки боятся вылететь и сбрасывают почти всё. Большой стек этим пользуется: открывай примерно в 1,5 раза шире обычного.',`Здесь это около ${pc(X)}% рук. ${kn(k)} — топ ${pc(pct)}%. `+VLINE(inR,'Рейз.','Пас.',bd),'Олл-ин большим стеком тут не нужен: рейз делает то же самое дешевле и не ставит под риск весь стек.']});}
+const hp=posByGrp(N,pick(['mid','late'])),n=behind(hp,N),hs=ri(8,14),X=pushPct(n,hs)*.7,k=pickNear(PA,X,spr('bubble')),pct=PA[k],inR=pct<=X,bd=Math.abs(pct-X)<=2.5;
+const seats=mkSeats(N,hp,hs);seats.forEach((x,i)=>{if(i<POS[N].indexOf(hp))x.f=true;});const others=seats.filter(x=>x.p!==hp);const tiny=pick(others);tiny.s=r1(rnd(1.2,2.5));
+return Qm({sk:'bubble',ctx,bub:true,seats,hero:hp,hs,hand:deal(k),key:k,pot:pot0(N),...ra(inR,bd,'allin'),text:`Пузырь, до призов 1 вылет. У ${tiny.p} осталось всего ${fm(tiny.s)} бб — он скоро вылетит. Все сбросили до тебя, ты на ${hp} с ${hs} бб.`,
+opts:[op('fold'),op('raise','Рейз до 2 бб'),op('allin')],ex:[`Обычно с ${hp} и ${hs} бб в олл-ин идёт около ${pc(pushPct(n,hs))}% рук. Но за столом есть игрок, который вот-вот вылетит сам, и каждый его вылет приносит тебе деньги.`,`Поэтому сужаем олл-ины примерно до ${pc(X)}%. ${kn(k)} — топ ${pc(pct)}%. `+VLINE(inR,'Олл-ин.','Пас.',bd)]});};
+
+const FR=['1/3 банка','половину банка','3/4 банка','размер банка','полтора банка'];
+function flopRule(cat,bi){switch(cat){case'monster':return{cor:['raise'],ok:['call']};case'overpair':case'tpgk':return{cor:['call'],ok:['raise']};case'tpwk':return{cor:['call'],ok:[]};case'pairdraw':return{cor:['call'],ok:['raise']};
+case'mid':return bi===0?{cor:['call'],ok:[]}:bi===1?{cor:['call'],ok:['fold']}:{cor:['fold'],ok:[]};case'low':return bi===0?{cor:['fold'],ok:['call']}:{cor:['fold'],ok:[]};
+case'combo':return{cor:['raise','call'],ok:[]};case'fd':case'oesd':return{cor:['call'],ok:['raise']};case'gut':return bi===0?{cor:['call'],ok:['fold']}:{cor:['fold'],ok:[]};
+case'over':return bi===0?{cor:['call'],ok:['fold']}:bi===1?{cor:['fold'],ok:['call']}:{cor:['fold'],ok:[]};default:return{cor:['fold'],ok:[]};}}
+function flopWhy(cat,bi){return{monster:'Очень сильная рука: рейз, чтобы банк рос, пока соперник готов платить. Колл тоже нормален.',overpair:'Сильная пара — колл. Рейз выбивает слабые руки и оставляет только тех, кто тебя бьёт.',tpgk:'Сильная пара — колл. Рейз выбивает слабые руки и оставляет только тех, кто тебя бьёт.',
+tpwk:'Топ-пара со слабым кикером — колл, без рейза. Если дальше соперник продолжит крупно, будь готов сбросить.',pairdraw:'Пара и дро — много шансов улучшиться. Колл, рейз тоже хорош.',
+mid:['Средняя пара против маленькой ставки — колл: цена низкая.','Средняя пара против половины банка — на грани, колл или пас.','Против ставки 3/4 банка средней пары мало — пас.'][bi],low:bi===0?'Слабая пара почти всегда отстаёт. Против маленькой ставки можно и заколлировать, но пас надёжнее.':'Слабая пара против нормальной ставки — пас.',
+combo:'Комбо-дро — почти как готовая рука: больше 50% собрать к риверу. Рейз или колл — оба хороши.',fd:'Сильное дро — колл: часто собираешь руку и выигрываешь крупный банк.',oesd:'Сильное дро — колл: часто собираешь руку и выигрываешь крупный банк.',
+gut:bi===0?'Гатшот против маленькой ставки — колл допустим, особенно с картой выше стола.':'Гатшот (4 аута) против нормальной ставки — пас: шансов мало.',over:['С картой выше стола против маленькой ставки — колл: можешь поймать пару.','Против половины банка без пары — на грани, пас надёжнее.','Без пары против крупной ставки — пас.'][Math.min(bi,2)],air:'Ничего нет — пас. Не надо «посмотреть ещё одну карту».'}[cat];}
+G.flop=ctx=>{const N=S.set.max,g=ctx.split(':')[1],cats={strong:['monster'],pair:['overpair','tpgk','tpwk','mid','low','pairdraw'],draw:['fd','oesd','combo','gut'],air:['over','air']}[g],d=dealPost(3,[pick(cats)],55)||dealPost(3,cats,55);if(!d)return null;
+const bi=ri(0,2),P0=r1(2.2*2+.5+N*.125),bet=r1(P0*[.33,.5,.75][bi]),hs=ri(20,60),need=bet/(P0+2*bet)*100,a=flopRule(d.c.cat,bi);
+const seats=mkSeats(N,'BB',hs);seats.forEach(x=>{x.b=0;if(x.p!=='BB'&&x.p!=='BTN')x.f=true;});const v=seats.find(x=>x.p==='BTN');v.b=bet;seats[N-1].s=hs-2.2;v.s=r1(v.s-2.2-bet);
+return Qm({sk:'flop',ctx,seats,hero:'BB',hs,hand:d.hand,board:d.board,pot:P0,...a,cat:d.c.cat,text:`Ты защитил BB против рейза с кнопки. Ты чекнул, соперник ставит ${fm(bet)} бб (${FR[bi]}).`,
+opts:[op('fold'),op('call',`Колл ${fm(bet)} бб`),op('raise',`Рейз до ${fm(bet*3)} бб`)],nums:d.c.outs?{eq:d.c.outs*2,need:r1(need),eqL:'Шанс собрать на тёрне'}:null,
+ex:[`У тебя ${hdesc(d.c)}.`,`Цена колла: нужно ${pc(need)}% шансов, чтобы колл окупался сразу.`,d.c.outs?`${d.c.outs} аутов — примерно ${d.c.outs*2}% собрать руку на тёрне и около ${d.c.outs*4}% к риверу.`:'',flopWhy(d.c.cat,bi)]});};
+const RIVMAX={overpair:2,tpgk:2,tpwk:1,mid:0,low:-1,ahigh:-1,air:-2};
+function riverRule(cat,bi,sc){if(cat==='monster')return{cor:['call'],ok:bi<=2?['raise']:[]};let m=RIVMAX[cat];if(m===undefined)m=-2;if(sc)m-=1;if(bi<=m)return{cor:['call'],ok:[]};if(bi===m+1)return{cor:['fold'],ok:['call']};return{cor:['fold'],ok:[]};}
+G.river=ctx=>{const N=S.set.max,g=ctx.split(':')[1],cats={strong:['monster'],pair:['overpair','tpgk'],weak:['tpwk','mid','low','ahigh']}[g],d=dealPost(5,[pick(cats)],55)||dealPost(5,cats,55);if(!d)return null;
+const bi=g==='strong'?ri(1,4):g==='weak'?ri(0,2):ri(0,4),P=ri(10,22),bet=r1(P*[.33,.5,.75,1,1.5][bi]),hs=ri(25,60),sc=scary(d.board),a=riverRule(d.c.cat,bi,!!sc),need=bet/(P+2*bet)*100;
+const seats=mkSeats(N,'BB',hs);seats.forEach(x=>{x.b=0;if(x.p!=='BB'&&x.p!=='BTN')x.f=true;});const v=seats.find(x=>x.p==='BTN');v.b=bet;seats[N-1].s=r1(hs-P/2);v.s=r1(Math.max(bet,v.s-P/2-bet));
+const why=d.c.cat==='monster'?'Две пары и сильнее на ривере — не пасуй: колл, а против небольшой ставки можно и рейз.':'На малых лимитах крупные ставки на ривере чаще всего означают сильную руку: люди мало блефуют на больших суммах. Чем больше ставка, тем сильнее должна быть рука для колла. Топ-пара — колл до ставки 3/4 банка, слабые пары — только против маленьких ставок.';
+return Qm({sk:'river',ctx,seats,hero:'BB',hs,hand:d.hand,board:d.board,pot:P,...a,cat:d.c.cat,text:`Ривер, банк ${P} бб. Ты в BB против кнопки, ты чекнул, соперник ставит ${fm(bet)} бб (${FR[bi]}).`,
+opts:[op('fold'),op('call',`Колл ${fm(bet)} бб`),op('raise',`Рейз до ${fm(bet*2.8)} бб`)],nums:{need:r1(need)},
+ex:[`У тебя ${hdesc(d.c)}.`,`Для колла нужно выигрывать хотя бы ${pc(need)}% раз.`,sc?`Доска опасная (${sc==='flush'?'три карты одной масти — возможен флеш':'четыре карты подряд — возможен стрит'}), поэтому пасуем чаще обычного.`:'',why]});};
+const ALLC=['monster','overpair','tpgk','tpwk','mid','low','pairdraw','combo','fd','oesd','gut','over','air'];
+function cbetRule(cat,wet){const strong=['monster','overpair','tpgk','tpwk','pairdraw'].includes(cat),draw=['combo','fd','oesd'].includes(cat);
+if(!wet){if(cat==='monster')return{cor:['b33'],ok:['check','b75']};return{cor:['b33'],ok:['mid','low','air','over','gut'].includes(cat)?['check']:[]};}
+if(strong)return{cor:['b75'],ok:['b33']};if(draw)return{cor:['b75'],ok:['check']};if(cat==='gut'||cat==='over')return{cor:['check'],ok:['b33']};return{cor:['check'],ok:[]};}
+G.cbet=ctx=>{const N=S.set.max,wet=ctx==='cbet:wet',d=dealPost(3,ALLC,48,b=>texture(b)===(wet?'wet':'dry'));if(!d)return null;const P0=r1(2.2*2+.5+N*.125),hs=ri(25,80),a=cbetRule(d.c.cat,wet);
+const seats=mkSeats(N,'BTN',hs);seats.forEach(x=>{x.b=0;if(x.p!=='BB'&&x.p!=='BTN')x.f=true;});
+return Qm({sk:'cbet',ctx,seats,hero:'BTN',hs,hand:d.hand,board:d.board,pot:P0,...a,cat:d.c.cat,text:`Ты открылся рейзом с кнопки, BB заколлировал. На флопе он чекнул тебе. Банк ${fm(P0)} бб.`,
+opts:[op('check'),op('b33',`Ставка 1/3 (${fm(P0/3)} бб)`),op('b75',`Ставка 3/4 (${fm(P0*.75)} бб)`)],
+ex:[`Доска ${wet?'мокрая: на ней много дро на флеш и стрит':'сухая: старшая карта сверху, дро почти нет'}. У тебя ${hdesc(d.c)}.`,wet?'На мокрой доске с сильными руками и сильными дро ставь крупно (3/4), чтобы дро платили дорого. Со средними и пустыми руками — чек: маленькая ставка не выбьет дро, а крупный блеф без дро слишком дорог.':'На сухой доске соперник редко что-то поймал. Маленькая ставка 1/3 работает почти со всеми руками: дёшево и часто забирает банк. Со средними руками чек тоже нормален.']});};
+function multiRule(cat){if(['monster','overpair','tpgk'].includes(cat))return{cor:['b75'],ok:['b33']};if(cat==='tpwk'||cat==='pairdraw')return{cor:['check'],ok:['b33','b75']};if(cat==='combo')return{cor:['b75'],ok:['check']};if(cat==='fd'||cat==='oesd')return{cor:['check'],ok:['b75']};return{cor:['check'],ok:[]};}
+G.multi=ctx=>{const N=S.set.max,g=ctx.split(':')[1],cats={value:['monster','overpair','tpgk','tpwk'],draw:['fd','oesd','combo','combo','gut','pairdraw'],air:['over','air','mid','low']}[g],d=dealPost(3,[pick(cats)],50)||dealPost(3,cats,50);if(!d)return null;
+const P0=r1(2.2*4+N*.125),hs=ri(25,70),a=multiRule(d.c.cat),c=d.c.cat;const seats=mkSeats(N,'BTN',hs);seats.forEach(x=>{x.b=0;if(!['CO','BTN','SB','BB'].includes(x.p))x.f=true;});
+const why=['monster','overpair','tpgk'].includes(c)?'Против нескольких соперников ставь крупно только с сильной рукой — кто-то обязательно заплатит.':c==='tpwk'?'Топ-пара со слабым кикером против троих — средняя рука. Лучше чек и не раздувать банк.':['fd','oesd','gut','pairdraw'].includes(c)?'С дро против троих чаще чек: блеф редко проходит, а бесплатная карта ценна.':c==='combo'?'Комбо-дро сильное даже против троих — можно ставить крупно.':'Против троих блеф почти не проходит: шанс, что все трое сбросят, очень мал. Чек.';
+return Qm({sk:'multi',ctx,seats,hero:'BTN',hs,hand:d.hand,board:d.board,pot:P0,...a,cat:c,text:`В банке 4 игрока (CO, SB, BB и ты). Все чекнули до тебя на флопе. Банк ${fm(P0)} бб.`,
+opts:[op('check'),op('b33',`Ставка 1/3 (${fm(P0/3)} бб)`),op('b75',`Ставка 3/4 (${fm(P0*.75)} бб)`)],ex:[`У тебя ${hdesc(d.c)}.`,why]});};
+G.odds=ctx=>{const N=S.set.max,ai=ctx==='odds:allin',nb=ai?3:4,tc0=0,tc=pick(['fd','fd','oesd','oesd','combo','gut']),d=dealPost(nb,[tc],70,b=>new Set(b.map(c=>c>>2)).size===b.length&&scary(b)!=='flush');if(!d)return null;
+const P=ai?ri(6,14):ri(8,20),bi=d.c.cat==='gut'?ri(0,1):ri(0,3),bet=ai?r1(P*(d.c.cat==='gut'?rnd(.3,.8):rnd(.6,2))):r1(P*[.33,.5,.75,1][bi]),o=d.c.outs,eq=ai?(1-(1-o/47)*(1-o/46))*100:o/46*100,imp=ai?0:3,need=bet/(P+2*bet)*100,inR=eq+imp>=need,bd=Math.abs(eq+imp-need)<=2.5,hs=ri(Math.ceil(bet)+5,60);
+const seats=mkSeats(N,'BB',hs);seats.forEach(x=>{x.b=0;if(x.p!=='BB'&&x.p!=='BTN')x.f=true;});const v=seats.find(x=>x.p==='BTN');v.b=bet;if(ai){v.ai=true;v.s=bet;}
+const evo=(eq+imp-need)/100*(P+2*bet);return Qm({ev:{call:r1(evo),fold:0},sk:'odds',ctx,seats,hero:'BB',hs,hand:d.hand,board:d.board,pot:P,...ra(inR,bd,'call'),cat:d.c.cat,nums:{eq:r1(eq),need:r1(need),eqL:ai?'Шанс собрать к риверу':'Шанс собрать на ривере'},
+text:`${ai?'Флоп':'Тёрн'}, банк ${P} бб. Соперник ставит ${fm(bet)} бб${ai?' — это олл-ин':''}.`,opts:[op('fold'),op('call',`Колл ${fm(bet)} бб`)],
+ex:[`У тебя ${hdesc(d.c)}.`,`${ai?'Впереди две карты: ауты × 4':'Впереди одна карта: ауты × 2'} ≈ ${o*(ai?4:2)}%. Точно — ${pc(eq)}%.`,`Для колла нужно ${pc(need)}%${ai?'':' (плюс около 3% за то, что при попадании ты выиграешь ещё ставку на ривере)'}.`,VLINE(inR,'Шансов хватает — колл.','Шансов не хватает — пас.',bd),`Колл в среднем даёт ${sgn(evo)} бб по сравнению с пасом.`]});};
+
+POS[2]=['SB','BB'];
+const PH=[[5,88],[8,72],[11,60],[14,50],[20,38]];
+function huPush(s){if(s<=5)return Math.min(100,88+(5-s)*3);if(s>=20)return 38;for(let i=0;i<PH.length-1;i++)if(s<=PH[i+1][0]){const[a,x]=PH[i],[b,y]=PH[i+1];return x+(y-x)*(s-a)/(b-a);}return 38;}
+G.hu=ctx=>{const N=2,g=ctx.split(':')[1],ft='Финал: вы остались вдвоём. ';
+if(g==='sbpush'){const hs=ri(3,18),X=huPush(hs),k=pickNear(PA,X,spr('hu')),pct=PA[k],inR=pct<=X,bd=Math.abs(pct-X)<=3,seats=mkSeats(N,'SB',hs),hand=deal(k);seats[1].s=Math.max(hs+2,ri(15,60));
+return evAgree(Qm({N,sk:'hu',ctx,seats,hero:'SB',hs,hand,key:k,pot:pot0(N),...ra(inR,bd,'allin'),text:ft+`Ты на SB (он же кнопка), у тебя ${hs} бб, у соперника ${seats[1].s} бб.`,
+opts:[op('fold'),op('limp','Доливка до 1 бб'),op('allin')],ex:['Вдвоём диапазоны намного шире: соперник один, а блайнды вы ставите каждую раздачу.',`С SB при ${hs} бб олл-ин идёт примерно ${pc(X)}% рук. ${kn(k)} — топ ${pc(pct)}%. `+VLINE(inR,'Олл-ин.','Пас.',bd),'Доливка с коротким стеком даёт сопернику выбор: он рейзит и выбивает тебя из банка без вскрытия.']}),pushEV(hand,1,hs,.5,2,X),'allin');}
+if(g==='bbcall'){const sv=ri(4,18),hs=ri(sv+2,50),X=huPush(sv),q=callSpot('hu',ctx,'SB',sv,hs,X,0,ft+`Соперник с SB поставил олл-ин на ${fm(sv)} бб.`,N);q.text=ft+`Соперник с SB поставил олл-ин на ${fm(sv)} бб. Ты в BB, у тебя ${hs} бб.`;return q;}
+if(g==='open'){const hs=ri(20,45),k=pickNear(PP,pick([75,90]),spr('hu')),pct=PP[k],seats=mkSeats(N,'SB',hs);seats[1].s=ri(20,60);let cor,ok=[];
+if(pct<=75){cor=['raise'];if(pct>50)ok=['limp'];}else if(pct<=90){cor=['limp'];ok=['raise','fold'];}else{cor=['fold'];ok=['limp'];}
+return Qm({N,sk:'hu',ctx,seats,hero:'SB',hs,hand:deal(k),key:k,pot:pot0(N),cor,ok,text:ft+`Ты на SB (он же кнопка), у тебя ${hs} бб, у соперника ${seats[1].s} бб.`,
+opts:[op('fold'),op('limp','Доливка до 1 бб'),op('raise','Рейз до 2 бб')],ex:['В хедз-апе SB ходит последним после флопа, поэтому играет очень широко: рейз примерно с 75% рук.','Следующие ~15% рук можно доливать — вдвоём это нормальный ход. Пасуем только самый мусор, около 10% худших рук.',`${kn(k)} — топ ${pc(pct)}%.`]});}
+const hs=ri(18,45),T=15,D=70,k=pickNear(PP,pick([T,D,D]),spr('hu')),pct=PP[k],shv=hs<=25,third=shv?'allin':'raise',seats=mkSeats(N,'BB',hs);seats[0].b=2;seats[0].s=ri(20,60);let cor,ok=[];
+if(pct<=T){cor=[third];if(pct>T*.6)ok=['call'];}else if(pct<=D){cor=['call'];if(Math.abs(pct-D)<=4)ok.push('fold');if(pct-T<=3)ok.push(third);}else{cor=['fold'];if(pct-D<=4)ok=['call'];}
+return Qm({N,sk:'hu',ctx,seats,hero:'BB',hs,hand:deal(k),key:k,pot:pot0(N),cor,ok,text:ft+`Соперник с SB рейзит до 2 бб. Ты в BB, у тебя ${hs} бб.`,
+opts:[op('fold'),op('call','Колл 1 бб'),shv?op('allin'):op('raise','3-бет до 6 бб')],ex:['Против минимального рейза ты доплачиваешь 1 бб в банк 4 бб — нужно всего 25% шансов. Поэтому в хедз-апе защищай около 70% рук.',`Самые сильные ~15% — повторным рейзом${shv?' (с 25 бб и меньше — сразу олл-ином)':''}.`,`${kn(k)} — топ ${pc(pct)}%.`]});};
+function exactEq(h,v,b){const used=new Set([...h,...v,...b]),deck=[];for(let c=0;c<52;c++)if(!used.has(c))deck.push(c);let w=0,n=0;const need=5-b.length,go=bb=>{const x=ev(h.concat(bb)),y=ev(v.concat(bb));w+=x>y?1:x===y?.5:0;n++;};
+if(need===2){for(let i=0;i<deck.length;i++)for(let j=i+1;j<deck.length;j++)go(b.concat([deck[i],deck[j]]));}else if(need===1){for(const c of deck)go(b.concat([c]));}else return equity(h,[v],b,6000);return w/n*100;}
+function eqOpts(val){const c=Math.max(5,Math.min(95,Math.round(val/5)*5)),vals=[c];for(const o of shuffle([-30,-20,-15,-10,10,15,20,30])){const x=c+o;if(x<3||x>97)continue;if(vals.every(y=>Math.abs(y-x)>=10))vals.push(x);if(vals.length===4)break;}vals.sort((a,b)=>a-b);
+return{opts:vals.map(x=>({id:'p'+x,l:'≈ '+x+'%',a:x})),cor:['p'+c],ok:vals.filter(x=>x!==c&&Math.abs(x-val)<=7).map(x=>'p'+x)};}
+function muNote(h,v){const a=[h[0]>>2,h[1]>>2].sort((x,y)=>y-x),b=[v[0]>>2,v[1]>>2].sort((x,y)=>y-x),pa=a[0]===a[1],pb=b[0]===b[1];let t;
+const pv=(p,o)=>{const over=o.filter(x=>x>p[0]).length;return [over===2?'двух старших карт':over===1?'одной старшей и одной младшей карты':'двух младших карт',over===2?'примерно 55 на 45 — почти «монетка»':over===1?'примерно 70 на 30':'примерно 85 на 15'];};
+if(pa&&pb)t=a[0]>b[0]?'Пара против пары помладше — примерно 80 на 20.':'Пара против старшей пары — примерно 20 на 80.';
+else if(pa){const[w,r]=pv(a,b);t=`Пара против ${w} — ${r} в пользу пары.`;}
+else if(pb){const over=a.filter(x=>x>b[0]).length;t=`Пара у соперника, а у тебя ${over===2?'обе карты старше его пары':over===1?'одна карта старше его пары':'обе карты младше его пары'}: твои шансы ${over===2?'около 45% — почти «монетка»':over===1?'около 30%':'около 15%'}.`;}
+else if(a.filter(x=>b.includes(x)).length===1)t='Общая карта: впереди тот, у кого вторая карта (кикер) старше, — примерно 70 на 30.';
+else if(Math.min(...a)>Math.max(...b))t='Две старшие карты против двух младших — примерно 60–65 на 35–40.';
+else if(Math.min(...b)>Math.max(...a))t='Две младшие карты против двух старших — примерно 35–40 на 60–65.';
+else t='Карты вперемешку — обычно около 55 на 45 в пользу того, у кого старшая карта.';
+if((h[0]&3)===(h[1]&3)||(v[0]&3)===(v[1]&3))t+=' Одномастность добавляет руке около 2–3%.';return t;}
+G.equity=ctx=>{const N=S.set.max,g=ctx.split(':')[1];let hand,vh=null,board=[],val,ex=[],text,vp='BTN';const hp='BB';
+if(g==='pre'){for(let t=0;t<40;t++){const d=fullDeck();hand=[d[0],d[1]];vh=[d[2],d[3]];if(PP[kOf(hand[0],hand[1])]<=55&&PP[kOf(vh[0],vh[1])]<=45)break;}val=equity(hand,[vh],[],6000);
+text=`Олл-ин до флопа. У тебя ${hand.map(cs).join(' ')}, у соперника ${vh.map(cs).join(' ')}. Сколько у тебя шансов на победу?`;ex=[muNote(hand,vh)];}
+else if(g==='flop'){for(let t=0;t<80;t++){const d=fullDeck();hand=[d[0],d[1]];vh=[d[2],d[3]];board=d.slice(4,7);val=exactEq(hand,vh,board);if(val>=12&&val<=88)break;}
+const cur=ev(hand.concat(board))>ev(vh.concat(board));let outs=0;if(!cur){const used=new Set([...hand,...vh,...board]);for(let c=0;c<52;c++){if(used.has(c))continue;if(ev(hand.concat(board,[c]))>ev(vh.concat(board,[c])))outs++;}}
+text=`Олл-ин на флопе ${bstr(board)}. У тебя ${hand.map(cs).join(' ')}, у соперника ${vh.map(cs).join(' ')}. Сколько у тебя шансов?`;
+ex=[cur?'Сейчас ты впереди. Посчитай ауты соперника, умножь на 4 — это его шанс, остальное твоё.':`Сейчас ты позади. Карт, которые выводят тебя вперёд уже на тёрне: ${outs}. Ауты × 4 ≈ ${Math.min(99,outs*4)}% (правило немного завышает, когда аутов больше 9).`,'Впереди ещё две карты, поэтому считаем через «× 4».'];}
+else if(g==='range'){const sv=ri(5,15);vp=pick(['CO','BTN','SB']);const X=pushPct(behind(vp,N),sv),k=pickNear(PA,pick([X*.5,X+15,60]),15,100);hand=deal(k);val=equity(hand,rangeC(X),[],5000);
+text=`${vp} идёт в олл-ин на ${sv} бб — с такой позиции и стеком обычно с ${pc(X)}% лучших рук. У тебя ${hand.map(cs).join(' ')}. Сколько у тебя шансов против его рук?`;
+ex=[`Против одной руки шансы сильно прыгают, а против набора рук усредняются: ${kn(k)} против топ-${pc(X)}% выигрывает примерно ${pc(val)}%.`,'Чем шире олл-ин соперника, тем больше шансов у средних рук: туз с любой картой против широкого олл-ина часто около 50% и выше.'];}
+else{const ai=Math.random()<.5,d=dealPost(ai?3:4,[pick(['fd','fd','oesd','combo','gut'])],80,b=>new Set(b.map(c=>c>>2)).size===b.length&&scary(b)!=='flush');if(!d)return null;hand=d.hand;board=d.board;const o=d.c.outs;val=ai?(1-(1-o/47)*(1-o/46))*100:o/46*100;
+text=`${ai?'Флоп':'Тёрн'} ${bstr(board)}, у тебя ${hand.map(cs).join(' ')}. Какой шанс собрать руку ${ai?'к риверу (впереди две карты)':'на ривере (одна карта)'}?`;ex=[`У тебя ${hdesc(d.c)}.`,`${ai?'Ауты × 4':'Ауты × 2'} ≈ ${o*(ai?4:2)}%.`];}
+const seats=mkSeats(N,hp,ri(20,50));seats.forEach(x=>{x.b=0;if(x.p!==hp&&x.p!==vp)x.f=true;});if(g==='draw')seats.find(x=>x.p===vp).f=true;else seats.find(x=>x.p===vp).ai=true;
+const num=Math.random()<.4,eo=eqOpts(val);
+return Qm({sk:'equity',ctx,seats,hero:hp,vp,vh,hs:30,hand,board,pot:board.length?ri(8,20):pot0(N)+1.5,kind:num?'num':'pick',val:r1(val),opts:num?[]:eo.opts,cor:num?[]:eo.cor,ok:num?[]:eo.ok,text,ex:[`Точно: ${pc(val)}%.`,...ex]});};
+
+G.pko=ctx=>{const N=S.set.max,g=ctx.split(':')[1],vp=pick(['HJ','CO','BTN','SB']),sv=ri(5,16),hs=g==='cover'?ri(Math.max(4,sv-7),sv-1):ri(sv+3,40),bv=g==='big'?ri(10,22):ri(3,9),X=Math.min(100,pushPct(behind(vp,N),sv)),bonus=g==='cover'?0:bv;
+const q=callSpot('pko',ctx,vp,sv,hs,X,0,`Баунти-турнир. ${vp} поставил олл-ин на ${fm(sv)} бб, награда за его выбивание — примерно ${bv} бб.`,N,bonus);
+q.text=`Баунти-турнир. ${vp} поставил олл-ин на ${fm(sv)} бб. Награда за его выбивание ≈ ${bv} бб. Ты в BB, у тебя ${hs} бб.`;
+if(g==='cover')q.ex.splice(1,1,`У него больше фишек, чем у тебя: выбить его ты не можешь, значит, баунти не получишь. Считаем как обычный колл, без бонуса.`);
+q.ex.push('Баунти засчитывается только если ты покрываешь соперника: при выигрыше он вылетает. Тогда награда добавляется к банку, и для колла нужно меньше шансов.');return q;};
+/* ---------- темы ---------- */
+const SK={open:{n:'Открытие рейзом',s:'Первым в банк, стек 20+ бб',i:'♠'},vsopen:{n:'Ответ на рейз',s:'3-бет, колл или пас',i:'♠'},bb:{n:'Защита большого блайнда',s:'Против рейза в твой BB',i:'♠'},
+push:{n:'Олл-ин первым',s:'Стек до 15 бб',i:'♦'},sb:{n:'Малый блайнд',s:'Когда все сбросили до SB',i:'♦'},call:{n:'Колл олл-ина',s:'Шансы против диапазона',i:'♦'},reshove:{n:'Олл-ин поверх рейза',s:'Стек 10–25 бб',i:'♦'},
+cbet:{n:'Продолжение ставкой',s:'Сухие и мокрые доски',i:'♣'},flop:{n:'Ставка против тебя на флопе',s:'Колл, пас или рейз',i:'♣'},multi:{n:'Мультивей',s:'Трое и больше в банке',i:'♣'},odds:{n:'Дро и шансы банка',s:'Ауты и цена колла',i:'♣'},river:{n:'Колл на ривере',s:'Ловить блеф или пас',i:'♣'},
+bubble:{n:'Пузырь',s:'Когда рисковать на пузыре',i:'♥'},hu:{n:'Хедз-ап',s:'Один на один в финале',i:'♥'},pko:{n:'Баунти-турниры',s:'Коллы ради награды за голову',i:'♥'},equity:{n:'Сколько процентов?',s:'Оцени свои шансы на победу',i:'%'}};
+const SKL=Object.keys(SK);
+const GROUPS=[['Префлоп, глубокий стек',['open','vsopen','bb']],['Короткий стек',['push','sb','call','reshove']],['После флопа',['cbet','flop','multi','odds','river']],['Счёт шансов',['equity']],['Турнир',['bubble','pko','hu']]];
+const CTX={open:['open:early','open:mid','open:late','open:sb'],push:['push:early','push:mid','push:late','push:sb'],sb:['sb:short','sb:mid'],call:['call:vsEarly','call:vsLate','call:vsSB'],bb:['bb:vsEarly','bb:vsLate','bb:vsSB'],vsopen:['vs:early','vs:late','vs:sb'],reshove:['re:vsEarly','re:vsLate'],bubble:['bub:call','bub:big','bub:mid'],flop:['flop:strong','flop:pair','flop:draw','flop:air'],river:['riv:strong','riv:pair','riv:weak'],cbet:['cbet:dry','cbet:wet'],multi:['multi:value','multi:draw','multi:air'],odds:['odds:turn','odds:allin'],pko:['pko:call','pko:big','pko:cover'],hu:['hu:sbpush','hu:bbcall','hu:open','hu:bbdef'],equity:['eq:pre','eq:flop','eq:range','eq:draw']};
+const CTXN={'open:early':'открытие с ранних позиций','open:mid':'открытие с катоффа','open:late':'открытие с кнопки','open:sb':'открытие из SB','push:early':'олл-ин с ранних позиций','push:mid':'олл-ин с катоффа','push:late':'олл-ин с кнопки','push:sb':'олл-ин из SB','sb:short':'SB до 15 бб','sb:mid':'SB с 16–25 бб','call:vsEarly':'колл олл-ина из ранней позиции','call:vsLate':'колл олл-ина с поздних позиций','call:vsSB':'колл олл-ина из SB','bb:vsEarly':'защита BB против ранних позиций','bb:vsLate':'защита BB против кнопки и катоффа','bb:vsSB':'защита BB против SB','vs:early':'ответ на рейз из ранней позиции','vs:late':'ответ на рейз с катоффа','vs:sb':'SB против рейза с кнопки','re:vsEarly':'олл-ин поверх ранних рейзов','re:vsLate':'олл-ин поверх поздних рейзов','bub:call':'колл олл-ина на пузыре','bub:big':'большой стек на пузыре','bub:mid':'средний стек на пузыре','flop:strong':'очень сильная рука на флопе','flop:pair':'пары на флопе','flop:draw':'дро на флопе','flop:air':'пустые руки на флопе','riv:strong':'сильные руки на ривере','riv:pair':'топ-пара на ривере','riv:weak':'слабые руки на ривере','cbet:dry':'ставка на сухой доске','cbet:wet':'ставка на мокрой доске','multi:value':'сильные руки в мультивее','multi:draw':'дро в мультивее','multi:air':'блеф в мультивее','odds:turn':'дро на тёрне','odds:allin':'дро против олл-ина','pko:call':'баунти: колл, когда покрываешь','pko:big':'баунти: крупная награда','pko:cover':'баунти: соперник покрывает тебя','hu:sbpush':'хедз-ап: олл-ин с SB','hu:bbcall':'хедз-ап: колл олл-ина в BB','hu:open':'хедз-ап: рейз с SB','hu:bbdef':'хедз-ап: защита BB','eq:pre':'шансы до флопа, рука против руки','eq:flop':'шансы на флопе, рука против руки','eq:range':'шансы против диапазона олл-ина','eq:draw':'шанс собрать дро'};
+const TIPS={'open:early':'С ранних позиций открывай рейзом только сильные руки: пары, тузы с хорошей второй картой, две картинки. Остальное — пас.','open:mid':'С катоффа открывай шире — около 30% рук.','open:late':'С кнопки открывай почти половину рук: после тебя только блайнды.','open:sb':'Из SB, когда все сбросили, рейзи широко, но никогда не доливай.',
+'push:early':'Меньше 15 бб и ты первый с ранней позиции? Олл-ин только с парами, A9+, KQ. Туз со слабой картой — пас.','push:mid':'С катоффа олл-ин шире: любая пара, большинство тузов, сильные короли.','push:late':'С кнопки олл-ин широко: после тебя только двое, и они часто сбрасывают.','push:sb':'Из SB против одного BB — олл-ин очень широко. Никогда не доливай «посмотреть».',
+'sb:short':'В SB до 15 бб: олл-ин или пас. Доливка — худший вариант.','sb:mid':'В SB с 16–25 бб: рейз примерно с 45% рук, остальное пас, без доливок.',
+'call:vsEarly':'Олл-ин из ранней позиции — это сильные руки. Коллируй только тем, что их бьёт: пары от восьмёрок, AJ и лучше.','call:vsLate':'Олл-ин с кнопки или катоффа широкий. Коллируй шире: тузы, пары, сильные короли.','call:vsSB':'Против олл-ина из SB коллируй ещё шире: он ставит почти с любыми картами.',
+'bb:vsEarly':'Против рейза из ранней позиции защищай BB уже: пары, одномастные связки, сильные тузы.','bb:vsLate':'Против кнопки защищай BB широко: ты уже вложил 1 бб и получаешь хорошую цену.','bb:vsSB':'Против SB защищай BB очень широко и чаще отвечай повторным рейзом.',
+'vs:early':'Против рейза из ранней позиции 3-бет только с топ-руками (QQ+, AK), колл — пары и сильные одномастные.','vs:late':'Против катоффа с кнопки 3-бет шире, колл — руки, которые хорошо играют после флопа.','vs:sb':'Из SB против кнопки: 3-бет или пас. Колл без позиции — утечка.',
+'re:vsEarly':'Олл-ин поверх рейза из ранней позиции — только сильные руки. Колл с коротким стеком почти всегда хуже.','re:vsLate':'Против поздних рейзов олл-ин поверх — широкий и выгодный: банк часто забираешь сразу.',
+'bub:call':'На пузыре коллируй олл-ины уже обычного: вылет стоит дороже, чем удвоение.','bub:big':'Большой стек на пузыре давит: открывай шире, остальные боятся вылететь.','bub:mid':'Если за столом есть совсем короткий стек, не рискуй без сильной руки — дай ему вылететь.',
+'flop:strong':'С очень сильной рукой на флопе рейзи: бери деньги, пока соперник готов платить.','flop:pair':'С топ-парой и оверпарой — колл. Слабые пары — пас против нормальных ставок.','flop:draw':'С флеш-дро и двухсторонним стрит-дро колл почти всегда выгоден. Гатшот — только против маленькой ставки.','flop:air':'Без пары и без дро — пас. С тузом сверху можно коллировать только маленькую ставку.',
+'riv:strong':'С двумя парами и сильнее на ривере не пасуй.','riv:pair':'Топ-пара на ривере: колл против обычных ставок, пас против ставки больше банка.','riv:weak':'Слабая пара или туз без пары на ривере: коллируй только маленькие ставки.',
+'cbet:dry':'На сухом флопе ставь маленькую ставку 1/3 почти со всеми руками.','cbet:wet':'На мокром флопе ставь крупно с сильными руками и дро, со средними и пустыми — чек.',
+'multi:value':'В мультивее ставь крупно только с сильной рукой.','multi:draw':'С дро в мультивее чаще чек: бесплатно смотришь карту.','multi:air':'Против троих не блефуй: кто-то почти всегда что-то поймал. Чек.',
+'odds:turn':'На тёрне считай: ауты × 2 и сравнивай с ценой колла.','odds:allin':'Олл-ин на флопе: ауты × 4. Флеш-дро ≈ 35%, комбо-дро ≈ 54%.','pko:call':'В баунти, когда покрываешь соперника, добавь награду к банку — коллы становятся шире.','pko:big':'Крупная награда за голову превращает многие пасы в коллы. Считай банк вместе с баунти.','pko:cover':'Если соперник покрывает тебя, баунти тебе не достанется — играй как в обычном турнире.','hu:sbpush':'Вдвоём олл-ин с SB очень широкий: при 10 бб — больше половины рук.','hu:bbcall':'В хедз-апе соперник идёт в олл-ин широко — коллируй шире, чем за полным столом.','hu:open':'Вдвоём с SB рейзи около 75% рук, пасуй только мусор.','hu:bbdef':'Против минрейза в хедз-апе защищай около 70% рук.','eq:pre':'Запомни базу: пара против двух старших ≈ 55/45, пара против пары ≈ 80/20, общая карта со слабым кикером ≈ 30%.','eq:flop':'На флопе считай ауты и умножай на 4.','eq:range':'Против широкого олл-ина средние руки сильнее, чем кажется: туз с любой картой часто около 50%.','eq:draw':'Флеш-дро: 9 аутов ≈ 35% к риверу и ≈ 20% на одну карту.'};
+const ETN={slow:'Не успеваешь по времени',loose:'Слишком широко или агрессивно',tight:'Лишний пас',passive:'Слишком пассивно',size:'Не тот размер ставки',over:'Переоцениваешь шансы',under:'Недооцениваешь шансы'};
+const ETT={slow:'Ты не укладываешься во время. Решения на автомате появятся с практикой — начни с таймера помягче.',loose:'Ты чаще ошибаешься в сторону лишней игры: играешь руки, которые надо сбросить, или ставишь там, где лучше чек.',tight:'Ты чаще сбрасываешь выгодные руки. Доверяй цифрам: если рука в диапазоне или шансов хватает — играй.',passive:'Ты часто выбираешь колл или доливку там, где нужен олл-ин или рейз. На коротком стеке середины нет.',size:'Ты выбираешь правильное действие, но не тот размер. Сухая доска — маленькая ставка, мокрая — крупная.',over:'Ты считаешь свои шансы выше, чем они есть. Из-за этого легко заколлировать лишнее.',under:'Ты считаешь свои шансы ниже, чем они есть. Из-за этого можно сбросить выгодную руку.'};
+const BW={hyper:{open:1,vsopen:.6,bb:.8,push:1.6,sb:1.2,call:1.5,reshove:1.4,cbet:.7,flop:.8,multi:.7,odds:.7,river:.7,bubble:1.1,hu:1,equity:1},turbo:{open:1.2,vsopen:.9,bb:1,push:1.2,sb:1,call:1.2,reshove:1.1,cbet:.9,flop:1,multi:.8,odds:.8,river:.9,bubble:1,hu:.9,equity:1},classic:{open:1.4,vsopen:1.2,bb:1.2,push:.8,sb:.8,call:.9,reshove:.8,cbet:1.2,flop:1.3,multi:1,odds:1,river:1.2,bubble:.8,hu:.7,equity:1}};
+const LESSON={open:['Первым в банк — только рейз или пас. Лимп отдаёт инициативу и пускает всех смотреть флоп дёшево.','Чем ближе к кнопке, тем шире: после тебя меньше игроков, которые могут проснуться с сильной рукой. 6-max: UTG ≈ 17%, HJ ≈ 22%, CO ≈ 30%, BTN ≈ 48%, SB ≈ 45%. В 8-max первые позиции ещё уже (12–14%).','Размер: 2–2,2 бб со всех позиций, из SB — 2,5–3 бб.'],
+vsopen:['Против чужого рейза у тебя три варианта: 3-бет (повторный рейз примерно в 3 раза), колл или пас.','Против ранних позиций 3-бет только с QQ+, AK. Колл — пары и сильные руки, если ты ходишь после соперника.','Маленькие пары можно коллировать с глубоким стеком (40+ бб) ради сета.','Из SB против кнопки — «3-бет или пас»: колл без позиции стоит денег.'],
+bb:['BB уже вложил 1 бб и закрывает действие, поэтому получает лучшую цену и защищается шире всех.','Против кнопки защищай около половины рук, против ранних позиций — около четверти.','С 25 бб и меньше повторный рейз делай сразу олл-ином.'],
+push:['Когда у тебя меньше 15 бб и все сбросили до тебя — олл-ин или пас. Маленький рейз и лимп только теряют фишки.','Ширина зависит от числа игроков после тебя: чем их меньше, тем шире олл-ин.','Чем меньше стек, тем шире олл-ин: при 5 бб с кнопки — больше половины рук.'],
+sb:['Из SB против одного BB у тебя позиция хуже, но и соперник один.','До 15 бб: олл-ин широко (около половины рук при 12–14 бб). С 16–25 бб — рейз около 45% рук.','Доливка «посмотреть» — главная утечка в SB.'],
+call:['Колл олл-ина решают цифры: твои шансы против рук соперника и цена колла.','Цена = сколько доплачиваешь ÷ итоговый банк. Например, доплатить 9 бб в банк 22 бб — нужно 41%.','Чем раньше позиция соперника и больше его стек, тем сильнее его олл-ин и тем уже твой колл.'],
+reshove:['С 10–25 бб против чужого рейза лучший ход — олл-ин поверх или пас.','Олл-ин поверх рейза выигрывает банк без вскрытия очень часто: соперник открывается широко и сбрасывает большую часть.','Колл с таким стеком плох: на флопе ты чаще промахиваешься, а стек становится неудобным.'],
+cbet:['Сухая доска (A-7-2 разных мастей): ставь маленькую ставку 1/3 почти со всем.','Мокрая доска (9-8-6 с двумя мастями): крупно с сильными руками и дро, со средними и пустыми — чек.','Хедз-ап ставка работает часто, против троих — нет.'],
+flop:['Сравни цену колла и свои шансы. Ставка 1/3 банка → нужно 20%, 1/2 → 25%, 3/4 → 30%.','Топ-пара и сильнее — колл или рейз. Дро на 8–9 аутов — колл. Пустые руки — пас.','Средние пары: колл против маленьких ставок, пас против крупных.'],
+multi:['Когда в банке трое и больше, кто-то почти всегда что-то поймал.','Ставь только с сильной рукой или комбо-дро. Блеф против троих — потеря денег.','С обычным дро в мультивее лучше чек: бесплатная карта.'],
+odds:['Ауты — карты, которые делают тебе сильную руку. Флеш-дро — 9 аутов, двухстороннее стрит-дро — 8, гатшот — 4.','Правило 2 и 4: на одну карту шанс ≈ ауты × 2, на две карты (олл-ин на флопе) ≈ ауты × 4.','Колл выгоден, если твой шанс больше доли, которую ты доплачиваешь в итоговый банк.'],
+river:['На ривере дро нет: ты либо бьёшь блеф соперника, либо нет.','На малых лимитах крупные ставки на ривере — почти всегда сильная рука. Против ставки в банк и больше пасуй топ-пары со слабым кикером.','Если доска опасная (три карты одной масти, четыре подряд), пасуй чаще.'],
+bubble:['На пузыре вылет стоит всего приза, а удвоение даёт меньше. Поэтому для колла олл-ина нужно на 5–10% больше шансов, чем обычно.','Большой стек давит: открывает шире, остальные боятся.','Средний стек, когда за столом есть почти вылетевший игрок, — терпит и играет только сильные руки.'],
+pko:['В баунти-турнире за выбивание игрока ты получаешь награду. Это добавка к банку — но только если ты покрываешь соперника (у тебя больше фишек).','Перевод в бб: (сколько $ получишь за выбивание ÷ бай-ин в $) × стартовый стек ÷ большой блайнд. Пример: бай-ин $3, за голову получишь $0,75, старт 6000 фишек → 1500 фишек; при блайндах 300/600 это 2,5 бб. В прогрессивных баунти тебе сразу идёт половина награды — считай её.','Олл-ин первым почти не меняется, а коллы олл-инов против тех, кого ты покрываешь, становятся заметно шире. Против того, кто покрывает тебя, — обычные коллы.'],
+hu:['Вдвоём всё меняется: блайнды каждую раздачу, соперник один, поэтому играем намного шире.','С SB (он же кнопка): глубоко — рейз примерно с 75% рук, ещё ~15% можно доливать, пас — только мусор. До 15–18 бб — олл-ин или пас, при 10 бб это больше половины рук.','В BB против минрейза нужно всего 25% шансов: защищай около 70% рук. Против олл-ина соперника коллируй шире, чем за полным столом, — его олл-ин тоже широкий.'],
+equity:['Шансы на победу — основа любого колла. Их нужно чувствовать на глаз, без калькулятора.','База до флопа: пара против двух старших карт ≈ 55/45, пара против пары ≈ 80/20, две старшие против двух младших ≈ 62/38, общая карта со слабым кикером ≈ 30%.','После флопа: ауты × 4 на две карты, ауты × 2 на одну. Против диапазона (набора рук) шансы средних рук выше, чем против одной сильной руки.']};
+
+/* ---------- состояние ---------- */
+const LK='pokerTrainer.v1';
+const def=()=>({v:1,upd:0,set:{max:6,sp:'hyper',fb:'end',len:10,goal:30,tt:'regular',timer:0},xp:0,streak:0,last:'',days:{},sk:{},ctx:{},err:{},mis:[],hist:[],tot:{n:0,c:0}});
+function fix(o){const d=def();o=o&&typeof o==='object'?o:{};for(const k in d)if(o[k]===undefined||o[k]===null)o[k]=d[k];o.set=Object.assign(d.set,o.set||{});if(!Array.isArray(o.mis))o.mis=[];if(!Array.isArray(o.hist))o.hist=[];return o;}
+function load(){try{const t=localStorage.getItem(LK);if(t)return fix(JSON.parse(t));}catch(e){}return def();}
+let S=load(),sess=null,view='home',syncMsg='',pt=0;
+function save(){S.upd=Date.now();const ks=Object.keys(S.days).sort();if(ks.length>120)ks.slice(0,ks.length-120).forEach(k=>delete S.days[k]);if(S.hist.length>150)S.hist=S.hist.slice(-150);try{localStorage.setItem(LK,JSON.stringify(S));}catch(e){}clearTimeout(pt);pt=setTimeout(push,1200);}
+let dbDoc=null,dbBusy=false,dbPend=false;
+async function push(){if(!dbDoc)return;if(dbBusy){dbPend=true;return;}dbBusy=true;try{await dbDoc.set({json:JSON.stringify(S),upd:S.upd});syncMsg='Прогресс сохранён в аккаунте';}catch(e){syncMsg='Не удалось сохранить в аккаунт, прогресс хранится в этом браузере';}dbBusy=false;if(dbPend){dbPend=false;push();}}
+async function initDB(tries=0){try{if(typeof claude==='undefined'||!claude.use){if(tries<4)setTimeout(()=>initDB(tries+1),700);else{syncMsg='Прогресс хранится в этом браузере. Чтобы перенести его на другое устройство, используй код в разделе «Резервная копия».';if(view==='set')render(false);}return;}
+const db=await claude.use('db'),us=await claude.use('user');if(!db||!us){syncMsg='Синхронизация недоступна, прогресс хранится в этом браузере';return;}const id=await us.id();if(!id)return;const d=db.doc('data/users/'+id+'/trainer');
+const snap=await Promise.race([d.get(),new Promise((_,r)=>setTimeout(()=>r(new Error('timeout')),10000))]);dbDoc=d;
+if(snap.exists){const data=snap.data();if(data&&data.json){const rem=fix(JSON.parse(data.json));if((rem.upd||0)>(S.upd||0)){S=rem;try{localStorage.setItem(LK,JSON.stringify(S));}catch(e){}if(!sess)render();}else if((S.upd||0)>(rem.upd||0))push();}}
+else if(S.tot.n>0&&!(snap.metadata&&snap.metadata.fromCache))push();
+syncMsg='Прогресс сохраняется в аккаунте и виден на всех устройствах';if(view==='set')render();}catch(e){syncMsg='Синхронизация недоступна, прогресс хранится в этом браузере';}}
+
+/* ---------- адаптация ---------- */
+function pickCtx(sk){const L=CTX[sk],w=L.map(c=>{const s=S.ctx[c];if(!s||s.n<2)return 2;return .6+4*((s.n-s.c)/s.n);});return wpick(L,w);}
+function skillW(s){const b=s==='pko'?(S.set.tt==='pko'?1.5:.3):BW[S.set.sp][s],k=S.sk[s];if(!k||k.n<3)return b*3;const errs=k.r.slice(-10).filter(x=>!x).length;let w=b*(.4+3*Math.pow(1-k.m,2)+errs*.35);if(k.m>=.75&&(Date.now()-k.t)/864e5>=2)w*=1.6;return w;}
+function genQ(sk){for(let t=0;t<6;t++){try{const q=G[sk](pickCtx(sk));if(q)return q;}catch(e){console.error(e);}}return G.push(pickCtx('push'));}
+function buildSession(kind,skill){const L=S.set.len;let plan=[];
+if(kind==='review')plan=S.mis.slice().sort((a,b)=>a.due-b.due).slice(0,L).map(m=>({q:Object.assign(clone(m.q),{rev:m.id,id:m.id+'v'+Date.now().toString(36)})}));
+else if(kind==='skill')plan=Array.from({length:L},()=>({sk:skill}));
+else if(kind==='diag')plan=shuffle(SKL.map(s=>({sk:s})));
+else{const now=Date.now(),due=S.mis.filter(m=>m.due<=now).slice(0,Math.ceil(L*.3));plan=due.map(m=>({q:Object.assign(clone(m.q),{rev:m.id,id:m.id+'v'+now.toString(36)})}));const cnt={};while(plan.length<L){const sk=wpick(SKL,SKL.map(s=>skillW(s)*((cnt[s]||0)>=3?0:1)));cnt[sk]=(cnt[sk]||0)+1;plan.push({sk});}plan=shuffle(plan);}
+return{kind,skill,qs:plan,i:0,xp:0};}
+function errType(q,ch){if(ch==='timeout')return 'slow';if(q.sk==='equity'){const g=q.kind==='num'?+ch.slice(4):q.opts.find(o=>o.id===ch).a;return g>q.val?'over':'under';}const a=q.opts.find(o=>o.id===ch).a,b=q.opts.find(o=>o.id===q.cor[0]).a;if(a>b)return 'loose';if(a<b)return a===0?'tight':'passive';return 'size';}
+function verdict(q,ch){if(ch==='timeout')return 'bad';if(q.kind==='num'){const d=Math.abs(+ch.slice(4)-q.val);return d<=5?'ok':d<=10?'fine':'bad';}return q.cor.includes(ch)?'ok':q.ok.includes(ch)?'fine':'bad';}
+function record(q,ch){const v=verdict(q,ch),good=v!=='bad';
+const k=S.sk[q.sk]||(S.sk[q.sk]={n:0,c:0,m:0,r:[],t:0});k.n++;if(good)k.c++;k.m+=.25*((good?1:0)-k.m);k.r.push(good?1:0);if(k.r.length>20)k.r.shift();k.t=Date.now();
+const c=S.ctx[q.ctx]||(S.ctx[q.ctx]={n:0,c:0});c.n++;if(good)c.c++;S.tot.n++;if(good)S.tot.c++;
+let et=null,loss=0;if(!good){et=errType(q,ch);S.err[et]=(S.err[et]||0)+1;if(q.ev){const bs=q.cor.map(i=>q.ev[i]).filter(x=>x!==undefined),me=q.ev[ch==='timeout'?'fold':ch];if(bs.length&&me!==undefined){loss=r1(Math.max(0,Math.max(...bs)-me));S.evl=r1((S.evl||0)+loss);k.ev=r1((k.ev||0)+loss);}}}
+if(q.rev){const m=S.mis.find(x=>x.id===q.rev);if(m){if(good){m.box++;if(m.box>3)S.mis=S.mis.filter(x=>x!==m);else m.due=Date.now()+[0,864e5,3*864e5,7*864e5][m.box];}else{m.box=1;m.due=Date.now();}}}
+else if(!good&&!q.retry){const sq=clone(q);delete sq.rev;delete sq.retry;S.mis.unshift({id:q.id,q:sq,box:1,due:Date.now()});S.mis=S.mis.slice(0,60);}
+const xp=good?(v==='ok'?10:8)+(q.rev?5:0):1;S.xp+=xp;const d=today();S.days[d]=(S.days[d]||0)+1;save();return{v,et,xp,loss};}
+
+/* ---------- отрисовка стола ---------- */
+function cardSVG(x,y,c,w,h){const red=(c&3)===1||(c&3)===2,cl=red?'rd':'bk',fs=w>=28?15:13;return `<g class="cd"><rect x="${x}" y="${y}" width="${w}" height="${h}" rx="4"/><text class="${cl}" style="font-size:${fs}px" x="${x+w/2}" y="${y+h*.43}">${rname(c>>2)}</text><text class="${cl}" style="font-size:${fs}px" x="${x+w/2}" y="${y+h*.86}">${SG[c&3]}</text></g>`;}
+function tableSVG(q){const N=q.N,P=POS[N],h=P.indexOf(q.hero),cx=180,cy=114,rx=146,ry=92;
+let s=`<svg class="tbl" viewBox="0 0 360 228" role="img" aria-label="Стол на ${N} игроков, ты на ${q.hero}"><ellipse cx="${cx}" cy="${cy}" rx="${rx-16}" ry="${ry-12}" class="rail"/><ellipse cx="${cx}" cy="${cy}" rx="${rx-23}" ry="${ry-19}" class="felt"/>`;
+let ps=q.pot;q.seats.forEach(x=>ps+=x.b);const nb=q.board.length,bw=nb*30-4;q.board.forEach((c,j)=>s+=cardSVG(cx-bw/2+j*30,cy-50,c,26,36));
+s+=`<text class="pot" x="${cx}" y="${nb?cy+3:cy-8}">Банк ${fm(ps)} бб</text>`;
+for(let k=0;k<N;k++){const p=P[(h+k)%N],st=q.seats.find(x=>x.p===p),an=Math.PI/2+k*2*Math.PI/N,x=cx+rx*Math.cos(an),y=cy+ry*Math.sin(an),me=k===0;
+if(st.b){let bx,by;if(me){bx=x+50;by=y-22;}else{bx=x+(cx-x)*.33;by=y+(cy-y)*.36;}s+=`<circle cx="${bx-9}" cy="${by-4}" r="5.5" class="chipc"/><text class="bet l" x="${bx-1}" y="${by+1}">${fm(st.b)}</text>`;}
+if(q.vh&&p===q.vp&&!me){const vx=x+(cx-x)*.6,vy=y+(cy-y)*.6;s+=cardSVG(vx-24,vy-16,q.vh[0],23,32)+cardSVG(vx+1,vy-16,q.vh[1],23,32);}
+if(p==='BTN'||(N===2&&p==='SB')){let dx,dy;if(me){dx=x-52;dy=y-20;}else{dx=x+(cx-x)*.25+(Math.abs(x-cx)<5?38:0);dy=y+(cy-y)*.25;}s+=`<circle cx="${dx}" cy="${dy}" r="8" class="dbtn"/><text class="dtx" x="${dx}" y="${dy+4}">D</text>`;}
+s+=`<g class="seat${st.f?' fold':''}${me?' me':''}"><rect x="${x-36}" y="${y-17}" width="72" height="34" rx="9"/><text class="sp" x="${x}" y="${y-3}">${me?'Ты · ':''}${p}</text><text class="ss" x="${x}" y="${y+12}">${st.f?'пас':st.ai?'олл-ин':fm(st.s)+' бб'}</text></g>`;}
+s+=cardSVG(cx-31,cy+ry-70,q.hand[0],29,41)+cardSVG(cx+2,cy+ry-70,q.hand[1],29,41);return s+'</svg>';}
+const mcard=c=>`<span class="mc${(c&3)===1||(c&3)===2?' r':''}">${rname(c>>2)}${SG[c&3]}</span>`;
+const lab=(q,id)=>{if(id==='timeout')return 'Не успел';if(String(id).startsWith('num:'))return id.slice(4)+'%';const o=q.opts.find(x=>x.id===id);return o?o.l:id;};
+const best=q=>q.sk==='equity'?`≈ ${pc(q.val)}%`:q.cor.map(c=>lab(q,c)).join(' или ');
+function eqBars(n){if(!n)return '';const row=(l,v,c)=>`<div><span>${l}</span><span class="b"><i style="width:${Math.min(100,v)}%;background:${c}"></i></span><b>${pc(v)}%</b></div>`;return `<div class="eqb">${n.eq!=null?row(n.eqL||'Твои шансы',n.eq,'var(--ok)'):''}${row('Нужно для колла',n.need,'var(--gold)')}</div>`;}
+
+/* ---------- таймер ---------- */
+let tmr=0;
+function stopT(){clearInterval(tmr);tmr=0;}
+function startT(q){const sec=S.set.timer;if(!sec)return;const tot=sec*(q.sk==='equity'?2:1)*1000,t0=Date.now();tmr=setInterval(()=>{const left=tot-(Date.now()-t0),bar=$('#tmb'),tx=$('#tmt');if(bar){bar.style.width=Math.max(0,left/tot*100)+'%';bar.style.background=left<3000?'var(--bad)':'var(--gold)';}if(tx)tx.textContent=Math.ceil(Math.max(0,left)/1000)+' с';if(left<=0){stopT();answer('timeout');}},100);}
+/* ---------- экраны ---------- */
+function render(top){stopT();document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.v===view||(view==='res'&&b.dataset.v==='home')));$('#nav').hidden=view==='quiz';({home:vHome,quiz:vQuiz,res:vRes,stats:vStats,learn:vLearn,set:vSet}[view])();if(top!==false)window.scrollTo(0,0);}
+const seg=(a,cur,list)=>`<div class="seg" role="group">${list.map(([v,l])=>`<button data-a="${a}" data-v="${v}" class="${String(cur)===String(v)?'on':''}" aria-pressed="${String(cur)===String(v)}">${l}</button>`).join('')}</div>`;
+const lvl=k=>{if(!k)return 0;let l=Math.floor(k.m*5+.0001);if(k.n<5)l=Math.min(l,1);else if(k.n<12)l=Math.min(l,3);return Math.max(0,Math.min(5,l));};
+const LVN=['Новая тема','Знакомство','Основы','Уверенно','Хорошо','Мастер'];
+function vHome(){const d=S.days[today()]||0,g=S.set.goal,acc=S.tot.n?pc(S.tot.c/S.tot.n*100):0,due=S.mis.filter(m=>m.due<=Date.now()).length,diag=S.tot.n===0;
+const seen=SKL.filter(s=>S.sk[s]&&S.sk[s].n>=3),weak=seen.slice().sort((a,b)=>S.sk[a].m-S.sk[b].m).slice(0,3),unseen=SKL.filter(s=>!S.sk[s]||S.sk[s].n<3);
+const wctx=Object.entries(S.ctx).filter(([,v])=>v.n>=3).map(([k,v])=>[k,(v.n-v.c)/v.n]).filter(x=>x[1]>=.34).sort((a,b)=>b[1]-a[1]).slice(0,3);
+let focus='';
+if(diag)focus=`<div class="card focus"><h2 style="font-size:20px;margin-bottom:6px">С чего начать</h2><p>Первая серия — диагностика: по одной раздаче из каждой из ${SKL.length} тем. По ответам тренажёр найдёт слабые места и дальше будет чаще давать именно их, а ошибки будет возвращать на повтор, пока не закрепишь.</p></div>`;
+else focus=`<div class="card focus"><h2 style="font-size:20px;margin-bottom:6px">Фокус сейчас</h2>${wctx.length?`<p>Чаще всего ошибаешься здесь:</p><ul>${wctx.map(([k,e])=>`<li><b>${esc(CTXN[k]||k)}</b> — ${pc(e*100)}% ошибок. ${esc(TIPS[k]||'')}</li>`).join('')}</ul>`:`<p>Явных провалов нет${weak.length?`, слабее всего: ${weak.map(s=>SK[s].n.toLowerCase()).join(', ')}`:''}.</p>`}${unseen.length?`<p class="note" style="margin-top:8px">Ещё мало раздач по темам: ${unseen.map(s=>SK[s].n.toLowerCase()).join(', ')}. Они будут попадаться чаще.</p>`:''}</div>`;
+app.innerHTML=`<section class="band"><div class="wrap">${seg('max',S.set.max,[[6,'6-max'],[8,'8-max']])}${seg('sp',S.set.sp,[['hyper','Гипер'],['turbo','Турбо'],['classic','Классика']])}${seg('tt',S.set.tt,[['regular','Обычный'],['pko','Баунти']])}
+<h1>Тренировка</h1><div class="kpis"><div><b>${S.streak||0}</b><span>дней подряд</span></div><div><b>${d}/${g}</b><span>раздач сегодня</span></div><div><b>${acc}%</b><span>точность</span></div><div><b>${S.xp}</b><span>опыт</span></div></div>
+<div class="goal" role="progressbar" aria-label="Цель на день" aria-valuenow="${d}" aria-valuemax="${g}"><i style="width:${Math.min(100,d/g*100)}%"></i></div>
+<div class="stack"><button class="btn pri" data-a="start">${diag?`Начать диагностику · ${SKL.length} раздач`:`Новая серия · ${S.set.len} раздач`}</button>${S.mis.length?`<button class="btn ghost" data-a="review">Работа над ошибками · ${S.mis.length}${due&&due<S.mis.length?` (к повтору ${due})`:''}</button>`:''}</div></div></section>
+<div class="wrap"><div style="margin-top:16px">${focus}</div>${GROUPS.map(([gn,list])=>`<h2 class="sec-h">${gn}</h2><div class="skills">${list.map(s=>{const k=S.sk[s],l=lvl(k);return `<button class="sk" data-a="skill" data-s="${s}" aria-label="Тренировать: ${SK[s].n}"><span class="ic${l?'':' l0'}" aria-hidden="true">${SK[s].i}</span><span><h3>${SK[s].n}</h3><span class="meta">${k?`${pc(k.c/k.n*100)}% верно · ${k.n} разд. · ${LVN[l]}`:SK[s].s}</span><span class="dots">${[1,2,3,4,5].map(i=>`<i class="${i<=l?'f':''}"></i>`).join('')}</span></span><span class="go" aria-hidden="true">›</span></button>`;}).join('')}</div>`).join('')}</div>`;}
+function vQuiz(){const it=sess.qs[sess.i];if(!it.q)it.q=genQ(it.sk);const q=it.q,tot=sess.qs.length;
+app.innerHTML=`<div class="qtop wrap"><button class="x" data-a="quit" aria-label="Закончить серию">✕</button><div class="prog"><i style="width:${sess.i/tot*100}%"></i></div><span class="cnt">${sess.i+1}/${tot}</span></div>
+<div class="wrap"><div class="tags"><span class="tag">${SK[q.sk].n}</span>${q.rev?'<span class="tag red">Повтор ошибки</span>':''}${q.retry?'<span class="tag red">Ещё раз</span>':''}${q.bub?'<span class="tag gold">Пузырь</span>':''}${q.sk==='equity'?'':`<span class="tag">${q.N===2?'хедз-ап':q.N+'-max'} · ${stg(q.hs)}</span>`}</div>
+${S.set.timer?'<div class="tmr"><div class="tmbar"><i id="tmb"></i></div><span id="tmt"></span></div>':''}<div class="tblwrap">${tableSVG(q)}</div><p class="sit">${esc(q.text)}</p>
+${q.kind==='num'?`<div class="numrow"><input id="numin" type="number" inputmode="numeric" min="0" max="100" step="1" placeholder="Например, 45" aria-label="Твой ответ в процентах"><span>%</span><button class="btn pri" data-a="ansnum" id="numbtn">Ответить</button></div><p class="err" id="numerr" role="alert"></p>`:`<div class="opts" id="opts">${q.opts.map(o=>`<button class="opt" data-a="ans" data-id="${o.id}">${esc(o.l)}</button>`).join('')}</div>`}<div id="fb"></div></div>`;if(!it.a)startT(q);}
+const VD={ok:'Верно',fine:'Допустимо',bad:'Ошибка'};
+function explain(q,it){return `${it.r.loss?`<p class="loss">Цена ошибки: ≈ ${fm(it.r.loss)} бб</p>`:''}${it.r.v!=='ok'?`<p>Твой ответ: <b>${esc(lab(q,it.a))}</b>. ${q.sk==='equity'?'Правильно':'Лучше'}: <b>${esc(best(q))}</b>.</p>`:''}${q.ex.filter(Boolean).map(l=>`<p>${esc(l)}</p>`).join('')}${eqBars(q.nums)}`;}
+function answer(id){stopT();const it=sess.qs[sess.i],q=it.q;if(it.a)return;const r=record(q,id);it.a=id;it.r=r;sess.xp+=r.xp;
+if(S.set.fb==='now'){if(r.v==='bad'&&!q.retry&&!q.rev)sess.qs.push({q:Object.assign(clone(q),{retry:true,id:q.id+'r'})});
+if(q.kind==='num'){$('#numin').disabled=true;$('#numbtn').disabled=true;}
+document.querySelectorAll('.opt').forEach(b=>{b.disabled=true;const v=b.dataset.id;if(q.cor.includes(v))b.classList.add('right');else if(q.ok.includes(v))b.classList.add('fine');if(v===id&&r.v==='bad')b.classList.add('wrong');});
+$('#fb').innerHTML=`<div class="fbk ${r.v}"><h3>${id==='timeout'?'Время вышло':r.v==='ok'?'Верно':r.v==='fine'?(q.kind==='num'?'Близко — засчитано':'Допустимо — засчитано'):'Ошибка'}</h3>${explain(q,it)}</div><button class="btn pri" data-a="next" id="nx">Дальше</button><div style="height:16px"></div>`;$('#nx').focus({preventScroll:true});$('#fb').scrollIntoView({behavior:'smooth',block:'start'});}
+else nextQ();}
+function nextQ(){sess.i++;if(sess.i>=sess.qs.length)finish();else render();}
+function finish(){const its=sess.qs.filter(x=>x.a);if(!its.length){sess=null;view='home';render();return;}
+const d=today();if(S.last!==d){const y=new Date();y.setDate(y.getDate()-1);S.streak=S.last===ymd(y)?(S.streak||0)+1:1;S.last=d;}
+S.hist.push({ts:Date.now(),n:its.length,c:its.filter(x=>x.r.v!=='bad').length,xp:sess.xp,k:sess.kind});save();view='res';render();}
+function vRes(){const its=sess.qs.filter(x=>x.a),n=its.length,c=its.filter(x=>x.r.v!=='bad').length,p=pc(c/n*100),errs=its.filter(x=>x.r.v==='bad'),by={},et={};
+errs.forEach(x=>{(by[x.q.ctx]=by[x.q.ctx]||[]).push(x);et[x.r.et]=(et[x.r.et]||0)+1;});const lost=r1(its.reduce((a,x)=>a+(x.r.loss||0),0));const topEt=Object.entries(et).sort((a,b)=>b[1]-a[1])[0];
+const tips=Object.entries(by).sort((a,b)=>b[1].length-a[1].length).map(([k,a])=>`<li><b>${esc(CTXN[k]||k)}</b> (${a.length} ${a.length===1?'ошибка':'ошибки'}). ${esc(TIPS[k]||'')}</li>`).join('');
+const title=p>=90?'Отличная серия':p>=70?'Хорошо':p>=50?'Есть над чем поработать':'Сложная серия — разберём';
+app.innerHTML=`<section class="band"><div class="wrap resb"><p style="opacity:.85">${sess.kind==='diag'?'Диагностика завершена':sess.kind==='review'?'Работа над ошибками':'Серия завершена'}</p><div class="big" style="margin:8px 0">${p}%</div><h1 style="font-size:28px;margin:4px 0 6px">${title}</h1><p>Верно ${c} из ${n} · +${sess.xp} опыта · ${S.streak} ${S.streak===1?'день':'дн.'} подряд</p>${lost?`<p style="margin-top:4px">Потеряно на ошибках: ≈ ${fm(lost)} бб</p>`:''}</div></section>
+<div class="wrap"><div class="card" style="margin-top:16px"><h2 style="font-size:20px;margin-bottom:6px">Что подтянуть</h2>${errs.length?`<ul class="lst">${tips}</ul>${topEt?`<p class="note" style="margin-top:8px">Тип ошибок: <b>${ETN[topEt[0]]}</b>. ${ETT[topEt[0]]}</p>`:''}<p class="note" style="margin-top:6px">Ошибки добавлены в повтор: они вернутся в следующих сериях, пока не ответишь правильно несколько раз с перерывами.</p>`:'<p>Чистая серия. Тренажёр сузит раздачи ближе к границам диапазонов — дальше будет сложнее.</p>'}</div>
+<div class="row" style="margin:14px 0"><button class="btn pri" data-a="start">Ещё серия</button>${S.mis.length?`<button class="btn sec" data-a="review">Ошибки · ${S.mis.length}</button>`:''}<button class="btn sec" data-a="nav" data-v="home">На главную</button></div>
+<h2 class="sec-h">Разбор раздач</h2>${its.map((x,i)=>`<details class="ri ${x.r.v}"${x.r.v==='bad'?' open':''}><summary><span class="num">${i+1}</span><span class="rt">${SK[x.q.sk].n}</span>${x.q.hand.map(mcard).join('')}<span class="vd">${VD[x.r.v]}</span></summary><div class="rb">${tableSVG(x.q)}<p>${esc(x.q.text)}</p><p>Твой ответ: <b>${esc(lab(x.q,x.a))}</b>${x.r.v!=='ok'?` · ${x.q.sk==='equity'?'Правильно':'Лучше'}: <b>${esc(best(x.q))}</b>`:''}</p>${x.r.loss?`<p class="loss">Цена ошибки: ≈ ${fm(x.r.loss)} бб</p>`:''}${x.q.ex.filter(Boolean).map(l=>`<p>${esc(l)}</p>`).join('')}${eqBars(x.q.nums)}</div></details>`).join('')}</div>`;}
+function chartSVG(h){const W=600,H=170,pl=34,pr=10,pt_=12,pb=24,n=h.length;if(n<2)return '<p class="note">График появится после двух серий.</p>';
+const x=i=>pl+(W-pl-pr)*i/(n-1),y=v=>pt_+(H-pt_-pb)*(1-v/100),pts=h.map((s,i)=>[x(i),y(s.c/s.n*100)]);
+let s=`<svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="Точность по сериям">`;[0,50,100].forEach(v=>s+=`<line x1="${pl}" x2="${W-pr}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)"/><text x="${pl-6}" y="${y(v)+4}" text-anchor="end">${v}%</text>`);
+s+=`<polyline fill="none" stroke="var(--felt)" stroke-width="3" points="${pts.map(p=>p.join(',')).join(' ')}"/>`+pts.map(p=>`<circle cx="${p[0]}" cy="${p[1]}" r="4" fill="var(--felt)"/>`).join('');
+s+=`<text x="${pl}" y="${H-4}">${new Date(h[0].ts).toLocaleDateString('ru-RU')}</text><text x="${W-pr}" y="${H-4}" text-anchor="end">${new Date(h[n-1].ts).toLocaleDateString('ru-RU')}</text>`;return s+'</svg>';}
+function vStats(){const t=S.tot,acc=t.n?pc(t.c/t.n*100):0,h=S.hist.slice(-30),te=Object.values(S.err).reduce((a,b)=>a+b,0);
+const wctx=Object.entries(S.ctx).filter(([,v])=>v.n>=3).map(([k,v])=>[k,(v.n-v.c)/v.n,v.n]).sort((a,b)=>b[1]-a[1]).slice(0,6);
+const col=v=>v>=.8?'var(--ok)':v>=.6?'var(--gold)':'var(--bad)';
+app.innerHTML=`<section class="band"><div class="wrap"><h1>Статистика</h1><p>Точность за всё время: <b>${acc}%</b> на ${t.n} раздачах.</p></div></section><div class="wrap">
+<div class="k4" style="margin-top:16px"><div><b>${t.n}</b><span>раздач</span></div><div><b>${S.hist.length}</b><span>серий</span></div><div><b>${S.streak||0}</b><span>дней подряд</span></div><div><b>${fm(S.evl||0)}</b><span>бб потеряно на ошибках</span></div></div><p class="note" style="margin-top:8px">В повторе ошибок: ${S.mis.length}. Цена ошибки считается в темах с олл-инами и коллами, где её можно посчитать.</p>
+<h2 class="sec-h">Точность по сериям</h2><div class="card">${chartSVG(h)}</div>
+<h2 class="sec-h">Темы</h2><div class="card bars">${SKL.map(s=>{const k=S.sk[s];if(!k)return `<div class="bar"><span>${SK[s].n}</span><span class="n">нет раздач</span><div class="t"></div></div>`;const a=k.c/k.n;return `<div class="bar"><span>${SK[s].n}</span><span class="n">${pc(a*100)}% · ${k.n} · ${LVN[lvl(k)]}${k.ev?` · −${fm(k.ev)} бб`:''}</span><div class="t"><i style="width:${pc(k.m*100)}%;background:${col(k.m)}"></i></div></div>`;}).join('')}<p class="note">Полоса — текущее освоение темы: последние ответы весят больше старых.</p></div>
+<h2 class="sec-h">Слабые места</h2><div class="card">${wctx.length?`<ul class="lst">${wctx.map(([k,e,n])=>`<li><b>${esc(CTXN[k]||k)}</b> — ${pc(e*100)}% ошибок из ${n}. ${e>=.3?esc(TIPS[k]||''):''}</li>`).join('')}</ul>`:'<p>Нужно больше раздач: по каждой ситуации хотя бы 3.</p>'}</div>
+<h2 class="sec-h">Типы ошибок</h2><div class="card bars">${te?Object.keys(ETN).map(k=>{const v=S.err[k]||0;return `<div class="bar"><span>${ETN[k]}</span><span class="n">${v}</span><div class="t"><i style="width:${pc(v/te*100)}%;background:var(--acc)"></i></div></div>`;}).join('')+(()=>{const top=Object.entries(S.err).sort((a,b)=>b[1]-a[1])[0];return top?`<p class="note">${ETT[top[0]]}</p>`:'';})():'<p>Ошибок пока нет.</p>'}</div></div>`;}
+/* учебник: таблицы рук */
+const BK=[['до 7 бб',5],['8–12 бб',10],['12–18 бб',15],['18–25 бб',21],['25–40 бб',32],['40+ бб',50]],RBK=[['8–12 бб',10],['12–18 бб',15],['18–25 бб',21]],VBK=[['до 7 бб',5],['8–12 бб',10],['12–18 бб',15]];
+const PCOL=['#0a4d30','#0e6b43','#22894f','#47a764','#86c47c','#c3dc86','#ecd98c'];
+let LG={sit:'first',tt:'regular',tb:6,bk:2,rb:1,vb:1,pos:'ALL'};
+const posList=tb=>tb===2?['SB']:POS[tb].filter(p=>p!=='BB');
+function firstX(p,tb,s){if(tb===2)return s<=18?{X:huPush(s),m:PA,v:'олл-ин'}:{X:75,m:PP,v:'рейз'};const n=behind(p,tb);return s<=15?{X:pushPct(n,s),m:PA,v:'олл-ин'}:{X:openPct(n),m:PP,v:'рейз'};}
+function reX(p,tb,s){const nv=tb===2?1:behind(p,tb),Rb=nv>=5?7:nv===4?9:nv===3?12:nv===2?16:22;return Math.min(70,Rb+(25-s)*.5);}
+const ccache={};const callP=()=>LG.pos==='ALL'?(LG.tb===2?'SB':'BTN'):LG.pos;const callKey=()=>[LG.tt,LG.tb,callP(),LG.vb].join('|');
+function chartCalc(){const tb=LG.tb,P=posList(tb),cls={},sit=LG.sit,std='<span><i style="background:var(--ok)"></i>играем</span><span><i style="background:var(--warn)"></i>на границе</span><span><i style="background:var(--chip)"></i>пас</span>';
+if(sit==='call'){const c=ccache[callKey()];if(!c)return null;HANDS.forEach(k=>cls[k]=c.eq[k]>=c.need+2?'in':c.eq[k]>=c.need-2?'bd':'');
+return{cls,legend:std,note:`Ты в BB с 20 бб. ${c.p} идёт в олл-ин на ${c.vs} бб — обычно с ${pc(c.X)}% рук. ${c.b?`Ты покрываешь его, поэтому баунти (≈ ${c.b} бб) добавляется к банку. `:''}Для колла нужно ${pc(c.need)}% шансов.`};}
+const s=sit==='reshove'?RBK[LG.rb][1]:BK[LG.bk][1];
+const one=p=>{if(sit==='first'){const f=firstX(p,tb,s);return k=>f.m[k]<=f.X-2.5?'in':f.m[k]<=f.X+2.5?'bd':'';}const X=reX(p,tb,s);return k=>PA[k]<=X-2.5?'in':PA[k]<=X+2.5?'bd':'';};
+const verb=sit==='first'?firstX(P[P.length-1],tb,s).v:'олл-ин поверх рейза';
+let note='';
+if(LG.pos==='ALL'&&P.length>1){const fs=P.map(one),off=PCOL.length-P.length;HANDS.forEach(k=>{cls[k]='';for(let i=0;i<P.length;i++)if(fs[i](k)==='in'){cls[k]='c'+(i+off);break;}});
+note=sit==='first'?`Все до тебя сбросили, у тебя ${BK[LG.bk][0]}. Цвет — самая ранняя позиция, с которой рука идёт в ${verb}: тёмные руки играем с любой позиции, светлые — только с поздних.`:`Соперник открылся рейзом, у тебя ${RBK[LG.rb][0]}. Цвет — самая ранняя позиция соперника, против которой эту руку отправляем в олл-ин поверх: тёмные — против любого рейза, светлые — только против поздних.`;
+return{cls,note,legend:P.map((p,i)=>`<span><i style="background:${PCOL[i+off]}"></i>${p}</span>`).join('')+'<span><i style="background:var(--chip)"></i>пас</span>'};}
+const p=P.includes(LG.pos)?LG.pos:P[P.length-1],f=one(p);HANDS.forEach(k=>cls[k]=f(k));
+if(sit==='first'){const fx=firstX(p,tb,s);note=`${tb===2?'Вдвоём, ты на SB':`Ты на ${p}, все до тебя сбросили`}, у тебя ${BK[LG.bk][0]}: ${fx.v} примерно с ${pc(fx.X)}% рук, остальное пас.`;}
+else note=`${p} открылся рейзом, у тебя ${RBK[LG.rb][0]}: олл-ин поверх примерно с ${pc(reX(p,tb,s))}% рук, остальное пас.`;
+return{cls,note,legend:std};}
+function chartTip(){const b=LG.bk,sit=LG.sit;if(sit==='first'){if(b===2)return 'При 16–18 бб можно вместо олл-ина делать рейз 2 бб с теми же руками, но олл-ин проще и почти не хуже.';if(b===3)return 'С 18–25 бб первым в банк — рейз или пас. Если кто-то рейзит раньше тебя — смотри «Олл-ин поверх рейза».';if(b>=4)return 'Открытие рейзом 2–2,2 бб. Чем глубже стек, тем больше значат одномастные связки и маленькие пары.';return 'Ждать нельзя: блайнды быстро съедят стек. Олл-ин или пас, без лимпов.';}
+if(sit==='reshove')return 'Колл с таким стеком почти всегда хуже: или олл-ин поверх, или пас.';return LG.tt==='pko'?'В баунти коллы шире только против тех, кого ты покрываешь.':'Против ранних позиций коллы уже, против SB и кнопки — шире.';}
+function computeCall(cb){const tb=LG.tb,p=callP(),key=callKey();if(ccache[key])return cb();const vs=VBK[LG.vb][1],X=tb===2?huPush(vs):pushPct(behind(p,tb),vs),rng=rangeC(X),eff=Math.min(vs,20),A=tb*.125,pot=2*eff+A+(p==='SB'?0:.5),b=LG.tt==='pko'?3:0,need=(eff-1)/(pot+b)*100,eq={};let i=0;
+const step=()=>{const e=Math.min(HANDS.length,i+12);for(;i<e;i++)eq[HANDS[i]]=equity(deal(HANDS[i]),rng,[],1500);const g=$('#gprog');if(g)g.textContent=`Считаю шансы: ${pc(i/HANDS.length*100)}%`;if(i<HANDS.length)setTimeout(step,0);else{ccache[key]={eq,need,p,vs,X,b};cb();}};step();}
+function gridHTML(){const gd=chartCalc();if(!gd)return '<p class="note" id="gprog">Считаю шансы…</p>';let s='<div class="scroll"><div class="grid" role="img" aria-label="Таблица рук">';
+for(let a=0;a<13;a++)for(let b=0;b<13;b++){const hi=12-Math.min(a,b),lo=12-Math.max(a,b),k=a===b?R[hi]+R[lo]:R[hi]+R[lo]+(a<b?'s':'o'),c=gd.cls[k]||'';const st=c[0]==='c'?` style="background:${PCOL[+c.slice(1)]};color:${+c.slice(1)>=4?'#1c2a10':'#fff'}"`:'';s+=`<div class="gc ${c[0]==='c'?'':c}"${st}>${k}</div>`;}
+return s+`</div></div><div class="legend">${gd.legend}</div><p>${esc(gd.note)}</p><p class="note" style="margin-top:6px">${esc(chartTip())}</p>`;}
+const selH=(c,label,cur,list)=>`<label class="sl"><span>${label}</span><select data-c="${c}">${list.map(([v,l])=>`<option value="${v}"${String(v)===String(cur)?' selected':''}>${l}</option>`).join('')}</select></label>`;
+function chartControls(){const P=posList(LG.tb),sit=LG.sit;let h=selH('sit','Ситуация',sit,[['first','Первым в банк'],['call','Колл олл-ина'],['reshove','Олл-ин поверх рейза']])+selH('tt','Турнир',LG.tt,[['regular','Обычный'],['pko','Баунти']])+selH('tb','Стол',LG.tb,[[6,'6-max'],[8,'8-max'],[2,'Хедз-ап']]);
+if(sit==='first')h+=selH('bk','Твой стек',LG.bk,BK.map((x,i)=>[i,x[0]]));if(sit==='reshove')h+=selH('rb','Твой стек',LG.rb,RBK.map((x,i)=>[i,x[0]]));if(sit==='call')h+=selH('vb','Его стек',LG.vb,VBK.map((x,i)=>[i,x[0]]));
+if(LG.tb!==2)h+=selH('pos',sit==='first'?'Твоя позиция':'Позиция соперника',LG.pos,(sit==='call'?[]:[['ALL','Все позиции']]).concat(P.map(p=>[p,p])));return h;}
+function vLearn(){const N=S.set.max;
+app.innerHTML=`<section class="band"><div class="wrap"><h1>Учебник</h1><p>Таблицы рук, правила по стадиям и короткие уроки по каждой теме. Формат: ${N}-max, ${({hyper:'гипер',turbo:'турбо',classic:'классика'})[S.set.sp]}.</p></div></section><div class="wrap">
+<h2 class="sec-h">Что делать по размеру стека</h2><div class="card">${[['60+ бб','Обычный покер: рейз первым по позиции, руки, которые хорошо играют после флопа, ставки по текстуре доски.'],['25–60 бб','Чаще воруй блайнды с катоффа, кнопки и SB. 3-бет с сильными руками, меньше коллов без позиции.'],['15–25 бб','Рейз или пас первым, против чужих рейзов — олл-ин поверх или пас. Коллы — редко.'],['до 15 бб','Только олл-ин или пас первым в банк. Никаких лимпов и маленьких рейзов.'],['до 7 бб','Олл-ин очень широко, особенно с кнопки и SB: ждать нельзя, блайнды съедят стек.'],['Пузырь','Средний стек — осторожнее с коллами. Большой стек — давит. Короткий — ищет удвоение.']].map(([a,b])=>`<div class="phase"><b>${a}</b><span>${b}</span></div>`).join('')}<p class="note" style="margin-top:10px">Гипер (уровни 3 мин) почти сразу переходит в олл-ин игру. Турбо (5 мин) даёт пару часов нормального покера. Классика (8–15 мин) — больше всего игры после флопа.</p></div>
+<h2 class="sec-h">Таблицы рук</h2><div class="card"><div class="ctl">${chartControls()}</div><p class="note" style="margin-bottom:8px">Правый верхний угол — одномастные руки (s), левый нижний — разномастные (o), диагональ — пары. T — десятка.</p><div id="grid">${gridHTML()}</div></div>
+<h2 class="sec-h">Шансы банка</h2><div class="card"><table class="t"><thead><tr><th>Ставка соперника</th><th>Нужно шансов для колла</th></tr></thead><tbody>${[['1/3 банка','20%'],['1/2 банка','25%'],['3/4 банка','30%'],['размер банка','33%'],['полтора банка','38%']].map(r=>`<tr><td>${r[0]}</td><td><b>${r[1]}</b></td></tr>`).join('')}</tbody></table>
+<table class="t" style="margin-top:14px"><thead><tr><th>Дро</th><th>Аутов</th><th>На 1 карту</th><th>На 2 карты</th></tr></thead><tbody>${[['Флеш + стрит',15],['Флеш + гатшот',12],['Флеш-дро',9],['Двухстороннее стрит',8],['Две оверкарты',6],['Гатшот',4]].map(([n,o])=>`<tr><td>${n}</td><td>${o}</td><td>${pc(o/46*100)}%</td><td>${pc((1-(1-o/47)*(1-o/46))*100)}%</td></tr>`).join('')}</tbody></table></div>
+<h2 class="sec-h">Уроки по темам</h2>${SKL.map(s=>`<details class="lesson"><summary>${SK[s].n}</summary><div class="lb">${LESSON[s].map(l=>`<p>${esc(l)}</p>`).join('')}<button class="btn sec" data-a="skill" data-s="${s}">Тренировать эту тему</button></div></details>`).join('')}
+<h2 class="sec-h">Голова и банкролл</h2><div class="card stack"><p>Оценивай решение, а не результат. Олл-ин с 80% иногда проигрывает — это не ошибка.</p><p>После двух бэд-битов подряд — перерыв. Желание «отыграться» — сигнал остановиться.</p><p>Один турнир не больше 1% банкролла (гипер — 0,5%). Для турниров по $2–3 это $300–600 на покер.</p></div></div>`;
+if(LG.sit==='call'&&!chartCalc())computeCall(()=>{const g=$('#grid');if(g&&view==='learn')g.innerHTML=gridHTML();});}
+function vSet(){const s=S.set;app.innerHTML=`<section class="band"><div class="wrap"><h1>Настройки</h1><p>${esc(syncMsg||'Проверяю синхронизацию…')}</p></div></section><div class="wrap stack" style="margin-top:16px">
+<div class="card stack"><h2 style="font-size:18px">Формат стола</h2><div class="opt-row">${[[6,'6-max'],[8,'8-max']].map(([v,l])=>`<button data-a="max" data-v="${v}" class="${s.max===v?'on':''}">${l}</button>`).join('')}</div>
+<h2 style="font-size:18px">Тип турнира</h2><div class="opt-row">${[['regular','Обычный'],['pko','Баунти (PKO)']].map(([v,l])=>`<button data-a="tt" data-v="${v}" class="${s.tt===v?'on':''}">${l}</button>`).join('')}</div><p class="note">В баунти чаще попадаются задачи на коллы ради награды за голову.</p>
+<h2 style="font-size:18px">Скорость турниров</h2><div class="opt-row">${[['hyper','Гипер, 3 мин'],['turbo','Турбо, 5 мин'],['classic','Классика, 8–15 мин']].map(([v,l])=>`<button data-a="sp" data-v="${v}" class="${s.sp===v?'on':''}">${l}</button>`).join('')}</div><p class="note">От скорости зависят стеки в задачах и какие темы попадаются чаще.</p></div>
+<div class="card stack"><h2 style="font-size:18px">Разбор ответов</h2><div class="opt-row">${[['end','В конце серии'],['now','После каждой раздачи']].map(([v,l])=>`<button data-a="fb" data-v="${v}" class="${s.fb===v?'on':''}">${l}</button>`).join('')}</div><p class="note">После каждой раздачи: сразу видишь объяснение, а ошибку тренажёр повторит в конце этой же серии.</p>
+<h2 style="font-size:18px">Таймер на решение</h2><div class="opt-row">${[[0,'Выкл'],[15,'15 с'],[10,'10 с'],[7,'7 с']].map(([v,l])=>`<button data-a="timer" data-v="${v}" class="${s.timer===v?'on':''}">${l}</button>`).join('')}</div><p class="note">Как в игре: не успел — ошибка. В задачах «Сколько процентов?» времени вдвое больше.</p>
+<h2 style="font-size:18px">Длина серии</h2><div class="opt-row">${[10,15,20].map(v=>`<button data-a="len" data-v="${v}" class="${s.len===v?'on':''}">${v} раздач</button>`).join('')}</div>
+<h2 style="font-size:18px">Цель на день</h2><div class="opt-row">${[20,30,50,80].map(v=>`<button data-a="goal" data-v="${v}" class="${s.goal===v?'on':''}">${v}</button>`).join('')}</div></div>
+<div class="card stack"><h2 style="font-size:18px">Резервная копия</h2><p class="note">Код с прогрессом: скопируй его, чтобы перенести вручную или сохранить.</p><div class="row"><button class="btn sec" data-a="exp">Показать код</button><button class="btn sec" data-a="imp">Вставить код</button></div><div id="io"></div></div>
+<div class="card stack"><h2 style="font-size:18px">Сброс</h2><div id="rst"><button class="btn sec" data-a="reset">Сбросить весь прогресс</button></div></div></div>`;}
+
+/* ---------- действия ---------- */
+function act(a,ds){switch(a){
+case'nav':if(view==='quiz')return;sess=null;view=ds.v;render();break;
+case'start':sess=buildSession(S.tot.n===0?'diag':'normal');view='quiz';render();break;
+case'review':if(!S.mis.length)return;sess=buildSession('review');view='quiz';render();break;
+case'skill':sess=buildSession('skill',ds.s);view='quiz';render();break;
+case'ans':answer(ds.id);break;
+case'ansnum':{const i=$('#numin'),v=i.value.trim(),n=Number(v);if(v===''||!isFinite(n)||n<0||n>100){$('#numerr').textContent='Впиши число от 0 до 100';i.focus();return;}answer('num:'+Math.round(n));break;}
+case'next':nextQ();break;
+case'quit':finish();break;
+case'max':S.set.max=+ds.v;save();render(false);break;
+case'sp':S.set.sp=ds.v;save();render(false);break;
+case'fb':S.set.fb=ds.v;save();render(false);break;
+case'len':S.set.len=+ds.v;save();render(false);break;
+case'goal':S.set.goal=+ds.v;save();render(false);break;
+case'tt':S.set.tt=ds.v;save();render(false);break;
+case'timer':S.set.timer=+ds.v;save();render(false);break;
+case'exp':$('#io').innerHTML=`<textarea readonly aria-label="Код прогресса">${esc(JSON.stringify(S))}</textarea><button class="btn sec" data-a="copy">Скопировать</button>`;break;
+case'copy':{const t=$('#io textarea');try{navigator.clipboard.writeText(t.value).then(()=>{$('#io').insertAdjacentHTML('beforeend','<p class="note">Скопировано.</p>');},()=>{t.select();});}catch(e){t.select();}break;}
+case'imp':$('#io').innerHTML=`<textarea id="impt" aria-label="Вставь код прогресса"></textarea><button class="btn pri" data-a="doimp">Загрузить</button><p class="note" id="impm"></p>`;break;
+case'doimp':{try{const o=JSON.parse($('#impt').value);if(!o||!o.tot||!o.sk)throw 0;S=fix(o);save();$('#impm').textContent='Прогресс загружен.';}catch(e){$('#impm').textContent='Код не подошёл. Проверь, что он скопирован целиком.';}break;}
+case'reset':$('#rst').innerHTML=`<p>Удалить всю статистику, уровни и ошибки? Это нельзя отменить.</p><div class="row"><button class="btn red" data-a="doreset">Да, сбросить</button><button class="btn sec" data-a="nav" data-v="set">Отмена</button></div>`;break;
+case'doreset':{const st=S.set;S=def();S.set=st;save();render();break;}}}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b||b.disabled)return;act(b.dataset.a,b.dataset);});
+document.addEventListener('change',e=>{const c=e.target.dataset&&e.target.dataset.c;if(!c)return;const v=e.target.value;if(['tb','bk','rb','vb'].includes(c))LG[c]=+v;else LG[c]=v;if(c==='tb')LG.pos=LG.tb===2?'SB':(LG.sit==='call'?'BTN':'ALL');if(c==='sit'&&v==='call'&&LG.pos==='ALL')LG.pos=LG.tb===2?'SB':'BTN';if(c==='sit'&&v!=='call'&&LG.tb!==2)LG.pos='ALL';render(false);});
+document.addEventListener('input',e=>{if(e.target.id==='numin'){const m=$('#numerr');if(m)m.textContent='';}});
+document.addEventListener('keydown',e=>{if(view!=='quiz')return;if(e.target.id==='numin'&&e.key==='Enter'){e.preventDefault();const b=$('#numbtn');if(b&&!b.disabled)b.click();return;}if(e.target.tagName==='TEXTAREA'||e.target.tagName==='INPUT')return;const n=parseInt(e.key,10);if(n>=1&&n<=4){const b=document.querySelectorAll('.opt')[n-1];if(b&&!b.disabled)b.click();}else if(e.key==='Enter'){const nx=$('#nx');if(nx){e.preventDefault();nx.click();}}});
+window.__PT={pushEV,callRangePct,G,classify,ev,equity,PA,PP,pushPct,genQ,SKL,CTX,texture,scary,get S(){return S;}};
+render();initDB();
+}
+</script>
+</body>
+</html>
