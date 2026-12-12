@@ -236,6 +236,21 @@ textarea{width:100%;min-height:110px;border-radius:12px;border:1px solid var(--b
 .plist div{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 10px;padding:6px 0;border-bottom:1px solid var(--bd)}.plist div:last-child{border-bottom:0}
 .plist b{font-size:14px}.plist b small{font-size:11px;color:var(--grn);font-weight:700;margin-left:4px}.plist span{font-size:12px;color:var(--mut);grid-column:1}.plist em{font-style:normal;font-weight:700;font-variant-numeric:tabular-nums;grid-row:1/3;grid-column:2;align-self:center}
 .plist .out{opacity:.45}
+.tbl .an-board,.tbl .an-deal,.tbl .an-mv,.tbl .an-col,.tbl .an-win,.tbl .an-flip,.tbl .an-pop,.tbl .an-fold,.tbl .an-pulse,.tbl .an-glow{transform-box:fill-box;transform-origin:center}
+.an-board{animation:boardIn .42s cubic-bezier(.2,.8,.25,1) both}@keyframes boardIn{0%{opacity:0;transform:translateY(-16px) scaleX(.05)}60%{opacity:1}100%{opacity:1;transform:none}}
+.an-deal{animation:dealIn .5s cubic-bezier(.2,.8,.25,1) both}@keyframes dealIn{0%{opacity:0;transform:translate(var(--dx),var(--dy)) scale(.5) rotate(-20deg)}100%{opacity:1;transform:none}}
+.an-mv{animation:mvIn .38s cubic-bezier(.2,.8,.25,1) both}@keyframes mvIn{0%{opacity:0;transform:translate(var(--dx),var(--dy)) scale(.7)}100%{opacity:1;transform:none}}
+.an-col{animation:colOut .45s cubic-bezier(.55,0,.75,.4) forwards}@keyframes colOut{0%{opacity:1;transform:none}100%{opacity:0;transform:translate(var(--dx),var(--dy)) scale(.8)}}
+.an-win{animation:winIn .7s cubic-bezier(.2,.8,.25,1) forwards}@keyframes winIn{0%{opacity:0;transform:translate(var(--dx),var(--dy))}25%{opacity:1}85%{opacity:1;transform:none}100%{opacity:0;transform:none}}
+.an-flip{animation:flipIn .45s cubic-bezier(.3,.7,.3,1) both}@keyframes flipIn{0%{transform:scaleX(0)}100%{transform:scaleX(1)}}
+.an-pop{animation:popIn .3s cubic-bezier(.2,1.4,.4,1) both}@keyframes popIn{0%{opacity:0;transform:scale(.4)}100%{opacity:1;transform:none}}
+.an-fold{animation:foldOut .45s ease-in forwards}@keyframes foldOut{0%{opacity:1;transform:none}100%{opacity:0;transform:translate(var(--dx),var(--dy)) scale(.5) rotate(25deg)}}
+.an-pulse{animation:pulse 1.2s ease-in-out infinite}@keyframes pulse{0%,100%{opacity:.35;transform:scale(.96)}50%{opacity:1;transform:scale(1.06)}}
+.an-glow{animation:glow 1.4s ease-in-out infinite}@keyframes glow{0%,100%{opacity:.5}50%{opacity:1}}
+.opts.g3{grid-template-columns:repeat(auto-fit,minmax(min(100%,96px),1fr))}
+.rzp{display:flex;gap:6px;overflow-x:auto;margin:0 0 8px;padding-bottom:2px}.rzp button{flex:1 0 auto;min-height:36px;padding:0 10px;border-radius:10px;background:var(--s2);border:1px solid var(--bd2);font-size:13px;font-weight:700;color:var(--ink)}.rzp button.on{background:#14532d;border-color:#22c55e}
+.rzs{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:center;margin:0 2px 10px}.rzs b{font-variant-numeric:tabular-nums;min-width:64px;text-align:right}
+.rzs input{width:100%;accent-color:#22c55e;height:28px}
 @keyframes fade{from{opacity:0}to{opacity:1}}
 </style>
 </head>
@@ -660,23 +675,32 @@ function backSVG(x,y,w,h,rot=0){return `<g transform="rotate(${rot} ${x+w/2} ${y
 function chipsSVG(x,y,n){const cols=['#e2413f','#2b6fd6','#1fb85a','#f5c451'];let s='';for(let i=0;i<n;i++){const yy=y-i*2.6,cl=cols[i%4];s+=`<ellipse cx="${x}" cy="${yy+1.4}" rx="6.4" ry="2.7" fill="rgba(0,0,0,.45)"/><ellipse cx="${x}" cy="${yy}" rx="6.4" ry="2.7" fill="${cl}" stroke="#fff" stroke-width=".9" stroke-dasharray="2 1.6"/>`;}return s;}
 const nChips=b=>b>=10?4:b>=4?3:b>=1.5?2:1;
 function pillSVG(x,y,txt,bg,fg,w){const W=w||Math.max(34,txt.length*6.3+14);return `<rect x="${x-W/2}" y="${y-9}" width="${W}" height="18" rx="9" fill="${bg}"/><text x="${x}" y="${y+4}" text-anchor="middle" font-size="11" font-weight="700" fill="${fg}">${txt}</text>`;}
-function tableSVG(q){const N=q.N,P=POS[N],h=P.indexOf(q.hero),cx=200,cy=134,rx=160,ry=110;
+function betSpot(x,y,cx,cy,me){if(me)return [cx+64,y-64];if(y<cy-12)return Math.abs(x-cx)<20?[x-14,y+46]:[x+(cx-x)*.2,y+46];if(Math.abs(y-cy)<=12)return [x+(cx-x)*.3,y+4];return [x+(cx-x)*.42,y+(cy-y)*.45];}
+const LAC={fold:'#475569',check:'#475569',call:'#2563eb',bet:'#16a34a',raise:'#16a34a',allin:'#dc2626',post:'#334155'};
+function tableSVG(q){const N=q.N,P=POS[N],h=P.indexOf(q.hero),cx=200,cy=134,rx=160,ry=110,A=q.anim||{};
 let s=`<svg class="tbl" viewBox="0 0 400 292" role="img" aria-label="Стол на ${N} игроков, ты на ${q.hero}"><rect x="20" y="36" width="360" height="198" rx="99" fill="url(#rail)" stroke="rgba(255,255,255,.08)"/><rect x="31" y="47" width="338" height="176" rx="88" fill="url(#felt)"/><rect x="45" y="61" width="310" height="148" rx="74" fill="none" stroke="rgba(255,255,255,.09)" stroke-width="1.2" stroke-dasharray="1 5" stroke-linecap="round"/>`;
-let ps=q.pot;q.seats.forEach(x=>ps+=x.b);const nb=q.board.length,cw=34,chh=48,bw=nb*(cw+4)-4;
-q.board.forEach((c,j)=>s+=cardSVG(cx-bw/2+j*(cw+4),78,c,cw,chh));
-s+=pillSVG(cx,nb?143:118,`Банк ${fm(ps)} бб`,'rgba(0,0,0,.38)','#fde7a8');
+let ps=q.pot;q.seats.forEach(x=>ps+=x.b);const nb=q.board.length,cw=34,chh=48,bw=5*(cw+4)-4,potY=nb?143:118;
+q.board.forEach((c,j)=>{const x0=nb<=5?cx-bw/2+j*(cw+4):0;const nw=A.board0!=null&&j>=A.board0;s+=nw?`<g class="an-board" style="animation-delay:${(j-A.board0)*.16}s">${cardSVG(x0,78,c,cw,chh)}</g>`:cardSVG(x0,78,c,cw,chh);});
+if(ps>0||!q.game)s+=`<g${A.pot?' class="an-pop"':''}>${pillSVG(cx,potY,`Банк ${fm(ps)} бб`,'rgba(0,0,0,.38)','#fde7a8')}</g>`;
+const late=[];
 for(let k=0;k<N;k++){const p=P[(h+k)%N],st=q.seats.find(x=>x.p===p),an=Math.PI/2+k*2*Math.PI/N,x=cx+rx*Math.cos(an),y=cy+ry*Math.sin(an)+(k===0?6:0),me=k===0,act=!st.f;
-if(st.b&&!me){let bx,by;if(y<cy-12){bx=x+(cx-x)*(Math.abs(x-cx)<20?0:.2)+(Math.abs(x-cx)<20?-14:0);by=y+46;}else if(Math.abs(y-cy)<=12){bx=x+(cx-x)*.3;by=y+4;}else{bx=x+(cx-x)*.42;by=y+(cy-y)*.45;}s+=chipsSVG(bx-12,by+3,nChips(st.b))+`<text x="${bx-3}" y="${by+4}" font-size="11.5" font-weight="700" fill="#fff" text-anchor="start" paint-order="stroke" stroke="rgba(0,0,0,.55)" stroke-width="2.4">${fm(st.b)}</text>`;}
-if(me&&st.b){s+=chipsSVG(cx+64,y-64,nChips(st.b))+`<text x="${cx+74}" y="${y-60}" font-size="11.5" font-weight="700" fill="#fff" paint-order="stroke" stroke="rgba(0,0,0,.55)" stroke-width="2.4">${fm(st.b)}</text>`;}
-if(p==='BTN'||(N===2&&p==='SB')){let dx,dy;if(me){dx=cx-66;dy=y-58;}else if(Math.abs(x-cx)<20){dx=x-29;dy=y+6;}else{dx=x<cx?x+44:x-44;dy=y+17;}s+=`<g filter="url(#dsh)"><circle cx="${dx}" cy="${dy}" r="8" fill="#fff"/><text x="${dx}" y="${dy+3.8}" text-anchor="middle" font-size="10" font-weight="900" fill="#111">D</text></g>`;}
-if(!me&&act&&!st.cards&&!(q.vh&&p===q.vp))s+=backSVG(x+5,y-23,13,18,8)+backSVG(x+12,y-22,13,18,18);
-{const fu=!me?(st.cards||(q.vh&&p===q.vp?q.vh:null)):null;if(fu){const top=Math.abs(x-cx)<20&&y<cy;let vx=x+3,vy=y-31;if(top){vx=x+22;vy=y-17;}else if(x>cx+20)vx=x-51;s+=cardSVG(vx,vy,fu[0],24,34)+cardSVG(vx+25,vy,fu[1],24,34);}}
-const op=st.f?.42:1,ring=me?'#22c55e':st.ai?'#ef4444':'rgba(255,255,255,.16)';
-s+=`<g opacity="${op}"><circle cx="${x}" cy="${y}" r="18" fill="url(#${me?'avm':'av'})" stroke="${ring}" stroke-width="${me||st.ai?2.2:1.2}"/><text x="${x}" y="${y+3.6}" text-anchor="middle" font-size="${p.length>3?8.6:10.5}" font-weight="800" fill="${me?'#bbf7d0':'#cbd5e1'}">${p}</text>`;
+const [bx,by]=betSpot(x,y,cx,cy,me);
+if(st.b){const mv=A.bet&&A.bet[p],g=me?`${chipsSVG(bx,by,nChips(st.b))}<text x="${bx+10}" y="${by+4}" font-size="11.5" font-weight="700" fill="#fff" paint-order="stroke" stroke="rgba(0,0,0,.55)" stroke-width="2.4">${fm(st.b)}</text>`:`${chipsSVG(bx-12,by+3,nChips(st.b))}<text x="${bx-3}" y="${by+4}" font-size="11.5" font-weight="700" fill="#fff" text-anchor="start" paint-order="stroke" stroke="rgba(0,0,0,.55)" stroke-width="2.4">${fm(st.b)}</text>`;s+=mv?`<g class="an-mv" style="--dx:${r1(x-bx)}px;--dy:${r1(y-by)}px">${g}</g>`:g;}
+if(st.cb)late.push(`<g class="an-col" style="--dx:${r1(cx-bx)}px;--dy:${r1(potY-by)}px">${chipsSVG(me?bx:bx-12,by+3,nChips(st.cb))}</g>`);
+if(st.wb)late.push(`<g class="an-win" style="--dx:${r1(cx-x)}px;--dy:${r1(potY-y)}px">${chipsSVG(x,y-2,nChips(st.wb)+1)}</g>`);
+if(p==='BTN'||(N===2&&p==='SB')){let dx,dy;if(me){dx=cx-66;dy=y-58;}else if(Math.abs(x-cx)<20){dx=x+42;dy=y+22;}else{dx=x<cx?x-27:x+27;dy=y+4;}s+=`<g filter="url(#dsh)"><circle cx="${dx}" cy="${dy}" r="8" fill="#fff"/><text x="${dx}" y="${dy+3.8}" text-anchor="middle" font-size="10" font-weight="900" fill="#111">D</text></g>`;}
+if(!me&&act&&!st.cards&&!(q.vh&&p===q.vp)&&!st.nocards){const bk=(x>cx+20?backSVG(x-29,y-15,13,18,-18)+backSVG(x-22,y-14,13,18,-8):backSVG(x+9,y-15,13,18,8)+backSVG(x+16,y-14,13,18,18));s+=A.deal?`<g class="an-deal" style="--dx:${r1(cx-x)}px;--dy:${r1(cy-y)}px;animation-delay:${(k*.06).toFixed(2)}s">${bk}</g>`:bk;}
+if(!me&&st.f&&A.fold&&A.fold[p])s+=`<g class="an-fold" style="--dx:${r1(cx-x)}px;--dy:${r1(cy-y)}px">${(x>cx+20?backSVG(x-29,y-15,13,18,-18)+backSVG(x-22,y-14,13,18,-8):backSVG(x+9,y-15,13,18,8)+backSVG(x+16,y-14,13,18,18))}</g>`;
+{const fu=!me?(st.cards||(q.vh&&p===q.vp?q.vh:null)):null;if(fu){const top=Math.abs(x-cx)<20&&y<cy;let vx=x+3,vy=y-31;if(top){vx=x+22;vy=y-17;}else if(x>cx+20)vx=x-51;const cc=cardSVG(vx,vy,fu[0],24,34)+cardSVG(vx+25,vy,fu[1],24,34);s+=A.flip&&A.flip[p]?`<g class="an-flip">${cc}</g>`:cc;}}
+const op=st.f?.42:1,ring=st.wn?'#f5c451':me?'#22c55e':st.ai?'#ef4444':'rgba(255,255,255,.16)';
+s+=`<g opacity="${op}">${st.turn?`<circle class="an-pulse" cx="${x}" cy="${y}" r="22" fill="none" stroke="#f5c451" stroke-width="2.4"/>`:''}${st.wn?`<circle class="an-glow" cx="${x}" cy="${y}" r="21" fill="none" stroke="#f5c451" stroke-width="3"/>`:''}<circle cx="${x}" cy="${y}" r="18" fill="url(#${me?'avm':'av'})" stroke="${ring}" stroke-width="${me||st.ai||st.wn?2.2:1.2}"/><text x="${x}" y="${y+3.6}" text-anchor="middle" font-size="${p.length>3?8.6:10.5}" font-weight="800" fill="${me?'#bbf7d0':'#cbd5e1'}">${p}</text>`;
 const lab=st.f?'пас':st.eq!=null&&!me?`${pc(st.eq)}%`:st.ai?'олл-ин':(me?'Ты · ':'')+fm(st.s)+' бб';s+=pillSVG(x,y+24,lab,st.eq!=null&&!me?(st.eq>=50?'#16a34a':'#475569'):st.ai?'#dc2626':me?'#16a34a':'#0d1117',st.ai||me||st.eq!=null?'#fff':'#e2e8f0')+'</g>';
-if(st.win)s+=pillSVG(x,y<60?y+44:y-27,`+${fm(st.win)} бб`,'#f5c451','#3a2600');if(st.bt)s+=pillSVG(x,y<60?y+44:y-27,`баунти ${fm(st.bt)} бб`,'#f5c451','#3a2600');}
-const hy=cy+ry-58;{const hs_=q.seats.find(x=>x.p===q.hero);if(hs_&&hs_.eq!=null)s+=pillSVG(cx,hy-12,`Твои шансы ${pc(hs_.eq)}%`,hs_.eq>=50?'#16a34a':'#334155','#fff');}s+=`<g transform="rotate(-5 ${cx-20} ${hy+28})">${cardSVG(cx-42,hy,q.hand[0],40,56)}</g><g transform="rotate(5 ${cx+20} ${hy+28})">${cardSVG(cx+2,hy,q.hand[1],40,56)}</g>`;
-return s+'</svg>';}
+const topY=y<60?y+44:y-27;
+if(st.win)late.push(`<g class="an-pop">${pillSVG(me?x+62:x,me?y-2:st.cards?y+44:topY,`+${fm(st.win)} бб`,'#f5c451','#3a2600')}</g>`);else if(st.la&&!st.f||st.la&&A.act===p){const lc=LAC[st.lt]||'#334155',tp=!me&&Math.abs(x-cx)<20&&y<cy,g=pillSVG(me?x+56:tp?x-64:x,me||tp?y-2:topY,st.la,lc,'#fff');s+=A.act===p?`<g class="an-pop">${g}</g>`:g;}
+if(st.bt)s+=pillSVG(x,topY,`баунти ${fm(st.bt)} бб`,'#f5c451','#3a2600');}
+const hy=cy+ry-58,hs_=q.seats.find(x=>x.p===q.hero);if(hs_&&hs_.eq!=null)s+=pillSVG(cx,hy-12,`Твои шансы ${pc(hs_.eq)}%`,hs_.eq>=50?'#16a34a':'#334155','#fff');
+if(q.hand&&q.hand.length===2){const hc=`<g transform="rotate(-5 ${cx-20} ${hy+28})">${cardSVG(cx-42,hy,q.hand[0],40,56)}</g><g transform="rotate(5 ${cx+20} ${hy+28})">${cardSVG(cx+2,hy,q.hand[1],40,56)}</g>`,hop=hs_&&hs_.f?' opacity=".45"':'';s+=A.deal?`<g class="an-deal"${hop} style="--dx:0px;--dy:${r1(cy-hy-20)}px;animation-delay:${(N*.06).toFixed(2)}s">${hc}</g>`:`<g${hop}>${hc}</g>`;}
+return s+late.join('')+'</svg>';}
 const sui=c=>`<svg width="11" height="11" viewBox="0 0 100 100" style="margin-left:1px"><use href="#su${c&3}" fill="currentColor"/></svg>`;
 const mcard=c=>`<span class="mc" style="color:${scol(c)}">${rname(c>>2)}${sui(c)}</span>`;
 const lab=(q,id)=>{if(id==='timeout')return 'Не успел';if(String(id).startsWith('num:'))return id.slice(4)+'%';const o=q.opts.find(x=>x.id===id);return o?o.l:id;};
@@ -829,114 +853,220 @@ return [...eq].map(x=>x/it*100);}
 function eqVsRanges(hand,ranges,it){const k=ranges.length,buf=new Int8Array(7);let w=0,n=0;for(let t=0;t<it;t++){const used=new Set(hand),hs=[];let okk=true;for(const r of ranges){let v,g=0;do{v=r[(Math.random()*r.length)|0];g++;}while((used.has(v[0])||used.has(v[1]))&&g<30);if(g>=30){okk=false;break;}used.add(v[0]);used.add(v[1]);hs.push(v);}if(!okk)continue;
 const bd=[];while(bd.length<5){const c=(Math.random()*52)|0;if(!used.has(c)){used.add(c);bd.push(c);}}const sc=x=>{buf[0]=x[0];buf[1]=x[1];for(let j=0;j<5;j++)buf[2+j]=bd[j];return evf(buf,7);};const me=sc(hand);let best=me,cnt=1,lose=false;for(const v of hs){const s=sc(v);if(s>me){lose=true;break;}if(s===me)cnt++;}n++;if(!lose)w+=1/cnt;}return n?w/n*100:50;}
 
-const BOTS=[['Тихий_Петя','tight','тайтовый: играет только сильные руки'],['Марина_Олл-ин','loose','агрессивная: часто идёт олл-ин'],['Колл_Колыч','station','любит коллировать'],['Грайндер_Саня','std','играет по таблицам'],['Бешеный_Дэн','maniac','маньяк: олл-ин почти всем'],['Осторожная_Ира','tight','тайтовая'],['Акула_Вадим','std','играет по таблицам'],['Рыба_Гоша','station','любит коллировать'],['Лёха_Пуш','loose','агрессивный']];
-const STY={tight:{pm:.72,ca:5},std:{pm:1,ca:0},loose:{pm:1.35,ca:-3},station:{pm:.9,ca:-11},maniac:{pm:1.8,ca:-7}};
-const BLV=[100,150,200,250,300,400,500,600,800,1000,1200,1500,2000,2500,3000,4000,5000,6000,8000,10000,12000,15000,20000,25000,30000,40000,50000,60000,80000,100000];
-const PAY={3:[100],6:[65,35],8:[50,30,20]};
-let GM=null,GSET={n:6,st:15,lv:8,tips:false};
+const BOTS=[['Тихий_Петя','tight','тайтовый: играет только сильные руки'],['Марина_Олл-ин','loose','агрессивная: часто ставит и рейзит'],['Колл_Колыч','station','любит коллировать'],['Грайндер_Саня','std','играет по учебнику'],['Бешеный_Дэн','maniac','маньяк: давит ставками'],['Осторожная_Ира','tight','тайтовая'],['Акула_Вадим','std','играет по учебнику'],['Рыба_Гоша','station','любит коллировать'],['Лёха_Пуш','loose','агрессивный']];
+const STY={tight:{pm:.72,ca:5,op:.75,ag:.3,cl:-.04},std:{pm:1,ca:0,op:1,ag:.5,cl:0},loose:{pm:1.35,ca:-3,op:1.3,ag:.7,cl:.03},station:{pm:.9,ca:-11,op:1.25,ag:.2,cl:.12},maniac:{pm:1.8,ca:-7,op:1.7,ag:.9,cl:.06}};
+const BLV=[100,150,200,250,300,400,500,600,800,1000,1200,1500,2000,2500,3000,4000,5000,6000,8000,10000,12000,15000,20000,25000,30000,40000,50000,60000,80000,100000,120000,150000,200000];
+const PAY={2:[100],3:[100],6:[65,35],8:[50,30,20]};
+let GM=null,GSET={mode:'full',n:6,st:50,lv:10,tips:false};
 let GSPD=1;const sleep=ms=>new Promise(r=>setTimeout(r,ms*GSPD));
+const r10=x=>Math.max(10,Math.round(x/10)*10);
+
+/* ================= ДВИЖОК ХОЛДЕМА =================
+   Чистые функции над состоянием раздачи H (без интерфейса), чтобы тот же код
+   можно было запускать на сервере для игры с друзьями. */
+function hNew(players,btnId,BB,ante,pf,deck){
+  // players: живые игроки по кругу стола [{id,stack,...}]; btnId — id игрока на кнопке
+  const n=players.length,bi=players.findIndex(p=>p.id===btnId),al=[];for(let i=1;i<=n;i++)al.push(players[(bi+i)%n]);
+  const S=al.map(p=>({pl:p,id:p.id,stack:p.stack,bet:0,tot:0,f:false,ai:false,acted:false,noRe:false,cards:[],la:'',lt:'',pfa:'',pos:''}));
+  let pre;if(n===2){const bt=S[1];pre=[bt,S[0]];bt.pos='SB';S[0].pos='BB';}else{pre=S.slice(2).concat([S[0],S[1]]);pre.forEach((x,i)=>x.pos=POS[n][i]);}
+  const H={S,pre,street:0,board:[],deck:deck.slice(),BB,dead:0,curBet:0,minR:BB,toAct:null,over:false,pf:!!pf,nR:0,aggr:null,log:[]};
+  for(let r=0;r<2;r++)for(const x of S)x.cards.push(H.deck.shift());
+  const sbS=n===2?pre[0]:S[0],bbS=n===2?pre[1]:S[1];
+  hPut(H,sbS,Math.min(sbS.stack,BB/2));hPut(H,bbS,Math.min(bbS.stack,BB));const an=Math.min(bbS.stack,ante);bbS.stack-=an;H.dead=an;if(bbS.stack===0)bbS.ai=true;
+  H.curBet=Math.max(...S.map(x=>x.bet));H.toAct=hNext(H,-1);if(!H.toAct)hStreetDone(H);return H;}
+function hPut(H,x,a){a=Math.min(a,x.stack);x.stack-=a;x.bet+=a;x.tot+=a;if(x.stack===0)x.ai=true;return a;}
+const hOrder=H=>H.street?H.S:H.pre;
+const hLive=H=>H.S.filter(x=>!x.f);
+const hCanAct=H=>H.S.filter(x=>!x.f&&!x.ai);
+function hNeeds(H,x){if(x.f||x.ai)return false;const others=hCanAct(H).filter(y=>y!==x).length;if(others===0&&x.bet>=H.curBet)return false;return !x.acted||x.bet<H.curBet;}
+function hNext(H,from){const o=hOrder(H),n=o.length;for(let i=1;i<=n;i++){const x=o[((from<0?-1:from)+i+n)%n];if(hNeeds(H,x))return x;}return null;}
+function hLegal(H,x){const toCall=Math.max(0,H.curBet-x.bet),others=hCanAct(H).filter(y=>y!==x).length,maxTo=x.bet+x.stack;
+  const L={toCall,fold:toCall>0,check:toCall===0,call:toCall>0?Math.min(toCall,x.stack):0,maxTo,canRaise:!x.noRe&&others>0&&maxTo>H.curBet,minTo:0};
+  L.minTo=Math.min(maxTo,H.curBet===0?H.BB:H.curBet+H.minR);
+  if(H.pf){if(H.street>0){L.canRaise=false;L.fold=false;L.check=true;L.call=0;}else{L.minTo=maxTo;if(toCall>0&&H.curBet<=H.BB&&!H.S.some(y=>y.ai&&y.bet>=H.BB&&y!==x&&y.pfa==='s')){L.call=0;}}}
+  return L;}
+function hAct(H,x,type,to){const L=hLegal(H,x),bb=v=>fm(v/H.BB);let moved=0;
+  if(type==='fold'&&!L.fold)type=L.check?'check':'fold';
+  if(type==='call'&&!L.call)type=L.check?'check':'fold';
+  if((type==='raise'||type==='allin')&&!L.canRaise){type=L.call?'call':'check';}
+  if(type==='fold'){x.f=true;x.la='Пас';x.lt='fold';}
+  else if(type==='check'){x.la='Чек';x.lt='check';}
+  else if(type==='call'){moved=hPut(H,x,L.call);x.la=x.ai?`Олл-ин ${bb(x.bet)}`:`Колл ${bb(x.bet)}`;x.lt=x.ai?'allin':'call';if(!H.street&&!x.pfa)x.pfa=H.nR?'c':'l';}
+  else{if(type==='allin')to=L.maxTo;to=Math.max(L.minTo,Math.min(L.maxTo,Math.round(to)));const wasBet=H.curBet>0;moved=hPut(H,x,to-x.bet);const inc=x.bet-H.curBet;
+    if(inc>0){if(inc>=H.minR){H.minR=inc;H.S.forEach(y=>{if(y!==x){y.acted=false;y.noRe=false;}});}else{H.S.forEach(y=>{if(y!==x&&y.acted)y.noRe=true;});}H.curBet=x.bet;H.nR++;H.aggr=x;if(!H.street)x.pfa=H.pf?'s':H.nR>=2?'3':'r';}
+    x.la=x.ai?`Олл-ин ${bb(x.bet)}`:wasBet?`Рейз ${bb(x.bet)}`:`Ставка ${bb(x.bet)}`;x.lt=x.ai?'allin':wasBet?'raise':'bet';}
+  x.acted=true;H.log.push([H.street,x.pos,x.la]);
+  if(hLive(H).length===1){H.toAct=null;H.over=true;return moved;}
+  const o=hOrder(H);H.toAct=hNext(H,o.indexOf(x));if(!H.toAct)hStreetDone(H);return moved;}
+function hStreetDone(H){H.toAct=null;if(hLive(H).length===1){H.over=true;return;}H.roundDone=true;}
+/* собрать ставки и перейти на следующую улицу. Возвращает собранные суммы по игрокам */
+function hCollect(H){const col=new Map();H.S.forEach(x=>{if(x.bet)col.set(x,x.bet);x.bet=0;x.acted=false;x.noRe=false;if(!x.f)x.la='';});H.curBet=0;H.minR=H.BB;H.nR=H.street?H.nR:H.nR;H.roundDone=false;return col;}
+function hDeal(H){const n=H.street===0?3:1;for(let i=0;i<n;i++)H.board.push(H.deck.shift());H.street++;H.nR=0;}
+const hRunout=H=>hLive(H).length>=2&&hCanAct(H).length<=1;
+function hPots(H){/* делим банк: основной и побочные; возвращает {id: выигрыш} */
+  const live=hLive(H),sc=new Map(),win=new Map();if(live.length===1){win.set(live[0],H.S.reduce((a,x)=>a+x.tot,0)+H.dead);return {win,sc};}
+  live.forEach(p=>{const b=new Int8Array(7);b[0]=p.cards[0];b[1]=p.cards[1];for(let j=0;j<5;j++)b[2+j]=H.board[j];sc.set(p,evf(b,7));});
+  const lv=[...new Set(live.map(p=>p.tot))].sort((a,b)=>a-b);let prev=0,dead=H.dead;
+  for(const L of lv){const amt=H.S.reduce((a,x)=>a+Math.max(0,Math.min(x.tot,L)-prev),0)+dead;dead=0;const el=live.filter(p=>p.tot>=L),best=Math.max(...el.map(p=>sc.get(p))),ws=el.filter(p=>sc.get(p)===best),each=Math.floor(amt/ws.length/10)*10;ws.forEach((w,i)=>win.set(w,(win.get(w)||0)+(i===0?amt-each*(ws.length-1):each)));prev=L;}
+  const rest=H.S.filter(x=>x.f).reduce((a,x)=>a+Math.max(0,x.tot-prev),0);if(rest){const top=live.filter(p=>p.tot===prev).sort((a,b)=>sc.get(b)-sc.get(a))[0];win.set(top,(win.get(top)||0)+rest);}
+  return {win,sc};}
+
+/* ================= БОТЫ ================= */
+function eqBoard(hand,ranges,board,it){const buf=new Int8Array(7);let w=0,n=0;for(let t=0;t<it;t++){const used=new Set([...hand,...board]),hs=[];let ok=true;for(const r of ranges){let v,g=0;do{v=r[(Math.random()*r.length)|0];g++;}while((used.has(v[0])||used.has(v[1]))&&g<40);if(g>=40){ok=false;break;}used.add(v[0]);used.add(v[1]);hs.push(v);}if(!ok)continue;
+  const bd=board.slice();while(bd.length<5){const c=(Math.random()*52)|0;if(!used.has(c)){used.add(c);bd.push(c);}}const sc=x=>{buf[0]=x[0];buf[1]=x[1];for(let j=0;j<5;j++)buf[2+j]=bd[j];return evf(buf,7);};const me=sc(hand);let cnt=1,lose=false;for(const v of hs){const s=sc(v);if(s>me){lose=true;break;}if(s===me)cnt++;}n++;if(!lose)w+=1/cnt;}return n?w/n*100:50;}
+const PFW={r:20,'3':7,c:32,l:55,s:30,'':70};
+function oppRanges(H,x){return hLive(H).filter(y=>y!==x).map(y=>rangeC(PFW[y.pfa]||(y.pos==='BB'?70:40)));}
+function behindOf(H,x){const o=H.pre;return o.slice(o.indexOf(x)+1).filter(y=>!y.f);}
+function effBB(H,x){const opp=hLive(H).filter(y=>y!==x);return Math.min(x.stack+x.bet,Math.max(...opp.map(y=>y.stack+y.bet),1))/H.BB;}
+function shoveX(H,y){const n=H.pre.length,beh=n-1-H.pre.indexOf(y),e=Math.max(1,(y.stack+y.tot)/H.BB);return n===2?huPush(e):pushPct(Math.max(1,beh),e);}
+function facingAllin(H,x){return H.S.some(y=>y!==x&&!y.f&&y.ai&&y.bet>x.bet);}
+function callEV(H,x,eqp){const L=hLegal(H,x),call=L.call,heroTot=x.tot+call,FP=H.S.reduce((a,y)=>a+Math.min(y.tot,heroTot),0)-x.tot+heroTot+H.dead;return {need:call/FP*100,ev:(eqp/100*FP-call)/H.BB,FP,call};}
+function botDecide(H,x){const L=hLegal(H,x),k=kOf(x.cards[0],x.cards[1]),sty=STY[x.pl.sty]||STY.std,BB=H.BB,pot=H.S.reduce((a,y)=>a+y.tot,0)+H.dead,e=effBB(H,x);
+  const R=(t,to)=>({type:t,to});
+  if(H.street===0){const shovers=H.S.filter(y=>y!==x&&!y.f&&(y.ai||y.pfa==='s')&&y.bet>BB);
+    if(L.toCall>0&&(facingAllin(H,x)||H.pf&&shovers.length)){const sh=H.S.filter(y=>y!==x&&!y.f&&y.bet>x.bet);const rs=sh.map((y,i)=>rangeC(Math.max(3,Math.min(100,(y.pfa==='3'?8:shoveX(H,y))*(i?0.55:1)))));const eq=eqVsRanges(x.cards,rs,500),c=callEV(H,x,eq);
+      if(eq>=c.need+sty.ca+rnd(-2,2))return R(L.call?'call':'check');return R(L.fold?'fold':'check');}
+    const nb=behindOf(H,x).length;
+    if(H.pf||(H.nR===0&&e<=15)){if(H.nR===0){const X=Math.min(100,(H.pre.length===2?huPush(e):pushPct(Math.max(1,nb),e))*sty.pm*rnd(.9,1.1));if(PA[k]<=X)return R('allin');return R(L.check?'check':'fold');}}
+    if(H.nR===0){const limp=H.S.filter(y=>y!==x&&!y.f&&y.pfa==='l').length,W=Math.min(90,(H.pre.length===2?75:openPct(Math.max(1,nb)))*sty.op*(limp?.7:1)*rnd(.9,1.1));
+      if(PP[k]<=W){const to=(H.pre.length===2?2.2:x.pos==='SB'?3:2.2+limp)*BB;return R('raise',r10(to));}
+      if(L.check)return R('check');if(x.pl.sty==='station'&&PP[k]<=W+18&&L.toCall<=BB)return R('call');return R('fold');}
+    const opener=H.S.find(y=>y.pfa==='r'),bbm=x.pos==='BB',ip=opener&&H.S.indexOf(x)>H.S.indexOf(opener);
+    if(H.nR===1){const ow=opener?openPct(Math.max(1,H.pre.length-1-H.pre.indexOf(opener))):30,T=ow*.22*sty.pm,C=ow*(bbm?1.5:ip?.85:.45)*(1+sty.cl*3);
+      if(e<=25){const X=Math.min(70,ow*.45+(25-e))*sty.pm;if(PA[k]<=X)return R('allin');if(bbm&&e>18&&PP[k]<=C*.6)return R('call');return R('fold');}
+      if(PP[k]<=T)return R('raise',r10(H.curBet*(ip?3:3.6)));if(PP[k]<=C)return R('call');return R('fold');}
+    if(PP[k]<=3*sty.pm||k==='AKs'||k==='AKo'&&sty.pm>=1)return e<=40?R('allin'):R('raise',r10(H.curBet*2.3));if(PP[k]<=6&&L.toCall<.25*(x.stack+x.bet))return R('call');return R('fold');}
+  /* после флопа */
+  if(H.pf)return R('check');
+  const eq=eqBoard(x.cards,oppRanges(H,x),H.board,320)/100,opps=hLive(H).length-1,ag=sty.ag,sz=f=>R('raise',r10(Math.min(x.stack+x.bet,f*pot)));
+  if(L.toCall===0){if(eq>.72)return Math.random()<.85?sz(rnd(.55,.8)):R('check');if(eq>.55&&Math.random()<.65)return sz(rnd(.33,.55));
+    if(H.aggr===x&&opps===1&&H.street===1&&Math.random()<ag*.9)return sz(.33);if(eq<.3&&Math.random()<ag*.18)return sz(.5);return R('check');}
+  const need=L.toCall/(pot+L.toCall),drawB=H.street<3?.03:0;
+  if(eq>.8&&L.canRaise&&Math.random()<.45+ag*.35)return R('raise',r10(Math.min(x.stack+x.bet,H.curBet*2.7)));
+  if(eq>=need-sty.cl-drawB)return R(L.call?'call':'check');if(Math.random()<ag*.05&&L.toCall<pot*.4)return R('call');return R('fold');}
+
+/* ================= ПРОВЕРКА РЕШЕНИЙ ИГРОКА ================= */
+const ACTN={fold:'пас',check:'чек',call:'колл',raise:'рейз',allin:'олл-ин',bet:'ставка'};
+function gradeHero(H,x,type){const k=kOf(x.cards[0],x.cards[1]),e=effBB(H,x),L=hLegal(H,x),BB=H.BB;const T=type==='raise'&&x.bet+x.stack<=hLegal(H,x).minTo?'allin':type;
+  const mk=(cor,ok,why,loss=0)=>{const good=cor.includes(T)||ok.includes(T);return {cor:cor[0],good,loss:good?0:r1(loss),why};};
+  if(H.street===0){
+    if(L.toCall>0&&(facingAllin(H,x)||H.pf&&H.nR>0)){const sh=H.S.filter(y=>y!==x&&!y.f&&y.bet>x.bet),rs=sh.map((y,i)=>rangeC(Math.max(3,Math.min(100,(y.pfa==='3'?8:shoveX(H,y))*(i?0.55:1))))),eq=eqVsRanges(x.cards,rs,2500),c=callEV(H,x,eq);
+      const cor=c.ev>0?['call']:['fold'],ok=Math.abs(c.ev)<.3?[c.ev>0?'fold':'call']:[];return mk(cor,ok,`Против олл-ина ${sh.map(y=>y.pos).join(' и ')} твои шансы ≈ ${pc(eq)}%, для колла нужно ${pc(c.need)}% (доплатить ${fm(c.call/BB)} бб в банк ${fm(c.FP/BB)} бб).`,Math.abs(c.ev));}
+    const nb=behindOf(H,x).length;
+    if(H.nR===0&&!H.S.some(y=>y.pfa==='l')){if(x.pos==='BB')return null;
+      if(H.pf||e<=15){const X=H.pre.length===2?huPush(e):pushPct(Math.max(1,nb),e),pct=PA[k],inR=pct<=X;return mk(inR?['allin']:['fold'],Math.abs(pct-X)<=2.5?[inR?'fold':'allin']:[],`Все сбросили до тебя, у тебя ${fm(e)} бб на ${x.pos}. С таким стеком — олл-ин или пас: отсюда в олл-ин идут ≈ ${pc(X)}% рук, ${kn(k)} — топ ${pc(pct)}%.`,Math.abs(pushEV(x.cards,Math.max(1,nb),e,x.bet/BB,H.pre.length,X)));}
+      const X=H.pre.length===2?75:openPct(Math.max(1,nb)),pct=PP[k],inR=pct<=X;return mk(inR?['raise']:['fold'],(Math.abs(pct-X)<=3?[inR?'fold':'raise']:[]).concat(inR&&e<=20?['allin']:[]),`Первым в банк с ${x.pos} открываются рейзом ≈ ${pc(X)}% рук, ${kn(k)} — топ ${pc(pct)}%. Лимп первым — ошибка: только рейз или пас.`);}
+    if(H.nR===1){const op=H.S.find(y=>y.pfa==='r');if(!op)return null;const n=H.pre.length-1-H.pre.indexOf(op),pct=PP[k];
+      if(x.pos==='BB'){const D=n>=5?25:n===4?30:n===3?40:n===2?55:65,Tt=n>=5?5:n===4?6:n===3?8:n===2?11:14,big=e<=25?'allin':'raise';let cor,ok=[];if(pct<=Tt){cor=[big];if(pct>Tt*.6)ok=['call'];}else if(pct<=D){cor=['call'];if(Math.abs(pct-D)<=3)ok=['fold'];if(pct-Tt<=2)ok.push(big);}else{cor=['fold'];if(pct-D<=3)ok=['call'];}
+        return mk(cor,ok,`Против рейза с ${op.pos} в BB защищают ≈ ${D}% рук, из них ≈ ${Tt}% самых сильных — повторным рейзом${e<=25?' (с 25 бб и меньше — олл-ином)':''}. ${kn(k)} — топ ${pc(pct)}%.`);}
+      if(e<=25){const X=Math.min(70,(n>=5?7:n===4?9:n===3?12:n===2?16:22)+(25-e)*.5),pa=PA[k],inR=pa<=X;return mk(inR?['allin']:['fold'],Math.abs(pa-X)<=2.5?[inR?'fold':'allin']:[],`С ${fm(e)} бб против рейза с ${op.pos} — олл-ин поверх или пас, ≈ ${pc(X)}% рук. ${kn(k)} — топ ${pc(pa)}%. Колл с таким стеком — утечка.`);}
+      const late=['CO','BTN','HJ'].includes(op.pos),Tt=x.pos==='SB'&&op.pos==='BTN'?12:late?7:4,C=x.pos==='SB'?0:late?15:9;let cor,ok=[];if(pct<=Tt){cor=['raise'];ok=['call'];}else if(pct<=C){cor=['call'];if(Math.abs(pct-C)<=3)ok.push('fold');}else{cor=['fold'];if(C&&pct-C<=3)ok=['call'];}
+      return mk(cor,ok,`Против рейза с ${op.pos}: 3-бет ≈ ${Tt}% лучших рук${C?`, колл — ещё до ${C}%`:', колл из SB без позиции — утечка'}. ${kn(k)} — топ ${pc(pct)}%.`);}
+    return null;}
+  if(L.toCall>0&&!H.pf){const pot=H.S.reduce((a,y)=>a+y.tot,0)+H.dead,eq=eqBoard(x.cards,oppRanges(H,x),H.board,1500),need=L.toCall/(pot+L.toCall)*100,loss=Math.abs(eq-need)/100*(pot+L.toCall)/BB;
+    const why=`Ставка ${fm(L.toCall/BB)} бб в банк ${fm(pot/BB)} бб: для колла нужно ${pc(need)}% шансов. Против обычных рук соперника с такой игрой у тебя ≈ ${pc(eq)}%.`;
+    if(T==='fold'&&eq>need+12)return {cor:'call',good:false,loss:r1(loss),why:why+' Колл был выгоден.'};if(T==='call'&&eq<need-12)return {cor:'fold',good:false,loss:r1(loss),why:why+' Шансов не хватало — лучше пас.'};return {cor:T,good:true,loss:0,why};}
+  return null;}
+
+/* ================= ТУРНИР ================= */
+const alive=()=>GM.P.filter(p=>!p.out);
 const gBB=()=>BLV[Math.min(BLV.length-1,GM.lvl)];
 const bbOf=ch=>ch/gBB();
-function gStart(){const n=GSET.n,names=cshuffle(BOTS.slice()).slice(0,n-1);GM={cfg:{...GSET},P:[{nm:'Ты',hero:true,stack:GSET.st*100}].concat(names.map(([nm,sty,ds])=>({nm,sty,ds,stack:GSET.st*100}))),btn:rU(n),hn:0,lvl:0,dec:[],msg:'',phase:'idle',places:[],hist:[]};
-GM.P.forEach((p,i)=>{p.id=i;p.out=false;});view='game';gNewHand();}
-const alive=()=>GM.P.filter(p=>!p.out);
-function gNewHand(){const G=GM;G.hn++;if(G.hn>1&&(G.hn-1)%G.cfg.lv===0)G.lvl++;
-const n=G.P.length;do{G.btn=(G.btn+1)%n;}while(G.P[G.btn].out);
-const al=[];for(let i=1;i<=n;i++){const p=G.P[(G.btn+i)%n];if(!p.out)al.push(p);}/* al: после кнопки по кругу, кнопка последней */
-const m=al.length;let order;if(m===2){const bt=G.P[G.btn],o=al.find(p=>p!==bt);order=[bt,o];}else{const sb=al[0],bb=al[1];order=al.slice(2).concat([sb,bb]);}
-order.forEach((p,i)=>{p.pos=POS[m][i];p.c=0;p.st='wait';p.cards=null;p.show=false;p.eq=null;p.won=0;p.act='';});
-G.order=order;G.board=[];G.dead=0;G.lastWin=null;G.phase='act';G.ti=0;G.msg='';G.tip=null;
-const deck=cshuffle([...Array(52).keys()]);let di=0;for(let r=0;r<2;r++)for(const p of al)p.cards=(p.cards||[]).concat([deck[di++]]);G.deck=deck.slice(di);
-const BB=gBB(),SB=BB/2,ante=Math.round(BB*.125*m/10)*10,sbP=order[m-2],bbP=order[m-1];
-const post=(p,a)=>{const x=Math.min(p.stack,a);p.stack-=x;p.c+=x;if(p.stack===0)p.st='allin';return x;};
-post(sbP,SB);post(bbP,BB);const an=Math.min(bbP.stack,ante);bbP.stack-=an;G.dead=an;if(bbP.stack===0)bbP.st='allin';
-render(false);gLoop();}
-const gMax=()=>Math.max(...GM.order.map(p=>p.c));
-const gShoved=()=>GM.order.some(p=>p.act==='allin'||(p.st==='allin'&&p.act==='call'));
-function gBehind(p){const o=GM.order,i=o.indexOf(p);return o.slice(i+1).filter(x=>x.st!=='fold');}
-function rangeX(p){/* насколько широко обычно идут в олл-ин с этой позиции и стеком */const m=GM.order.length,n=m-1-GM.order.indexOf(p),eff=Math.max(1,bbOf(p.c+p.stack));return m===2?huPush(eff):pushPct(Math.max(1,n),eff);}
-async function gLoop(){const G=GM;while(G===GM&&G.phase==='act'){const p=G.order[G.ti];if(!p){break;}
-if(p.st!=='wait'){G.ti++;continue;}
-const shoved=G.order.some(x=>x.act==='allin');
-if(!shoved&&p===G.order[G.order.length-1]){G.ti++;continue;}/* BB без олл-ина впереди: забирает банк */
-const live=G.order.filter(x=>x.st!=='fold');if(live.length===1)break;
-if(p.hero){G.toAct=p;render(false);return;}
-await sleep(420);if(G!==GM)return;gBotAct(p);G.ti++;render(false);}
-if(G===GM)gEndAction();}
-function gBotAct(p){const G=GM,k=kOf(p.cards[0],p.cards[1]),sty=STY[p.sty],shoved=G.order.filter(x=>x.act==='allin'||x.act==='call');
-if(!shoved.length){const X=Math.min(100,rangeX(p)*sty.pm*rnd(.9,1.1));if(PA[k]<=X){p.act='allin';gCommitAll(p);}else{p.act='fold';p.st='fold';}return;}
-const call=Math.min(p.stack,gMax()-p.c),heroTot=p.c+call,FP=G.order.reduce((a,x)=>a+Math.min(x.c,heroTot),0)-p.c+heroTot+G.dead,need=call/FP*100;
-const rs=shoved.map((x,i)=>rangeC(Math.max(3,Math.min(100,rangeX(x)*(i?0.55:1)))));const eq=eqVsRanges(p.cards,rs,500);
-if(eq>=need+sty.ca+rnd(-2,2)){p.act='call';gCommitAll(p,call);}else{p.act='fold';p.st='fold';}}
-function gCommitAll(p,amt){const a=amt===undefined?p.stack:amt;p.stack-=a;p.c+=a;if(p.stack===0)p.st='allin';else p.st='in';}
-/* ход игрока */
-function gHeroOpts(){const G=GM,p=G.toAct,shoved=G.order.some(x=>x.act==='allin');if(!shoved)return [['fold','Пас','a0'],['allin',`Олл-ин ${fm(bbOf(p.stack+p.c))} бб`,'a3']];const call=Math.min(p.stack,gMax()-p.c);return [['fold','Пас','a0'],['call',call>=p.stack?`Колл — олл-ин ${fm(bbOf(call))} бб`:`Колл ${fm(bbOf(call))} бб`,'a1']];}
-function gEvalHero(p,ch){const G=GM,k=kOf(p.cards[0],p.cards[1]),m=G.order.length,shoved=G.order.filter(x=>x.act==='allin'||x.act==='call');let cor,ok=[],ev=0,why;
-if(!shoved.length){const beh=gBehind(p),n=beh.length,eff=bbOf(Math.min(p.c+p.stack,Math.max(...beh.map(x=>x.c+x.stack)))),X=m===2?huPush(eff):pushPct(n,eff),pct=PA[k],inR=pct<=X,bd=Math.abs(pct-X)<=2.5;
-cor=inR?'allin':'fold';if(bd)ok=[inR?'fold':'allin'];ev=pushEV(p.cards,n,eff,bbOf(p.c),m,X);why=`Все сбросили до тебя, ты на ${p.pos} с ${fm(eff)} бб (эффективный стек). Отсюда в олл-ин идут примерно ${pc(X)}% рук, ${kn(k)} — топ ${pc(pct)}%.`;
-const lossv=ch===cor||ok.includes(ch)?0:Math.abs(ev);return {cor,ok,loss:r1(Math.min(lossv,eff)),why,k,ctx:'first'};}
-const call=Math.min(p.stack,gMax()-p.c),heroTot=p.c+call,FP=G.order.reduce((a,x)=>a+Math.min(x.c,heroTot),0)-p.c+heroTot+G.dead,pot=FP-call,need=call/FP*100;
-const rs=shoved.map((x,i)=>rangeC(Math.max(3,Math.min(100,rangeX(x)*(i?0.55:1))))),eq=eqVsRanges(p.cards,rs,2500);ev=bbOf(eq/100*FP-call);
-cor=ev>0?'call':'fold';if(Math.abs(ev)<.3)ok=[ev>0?'fold':'call'];why=`${shoved.map(x=>x.pos).join(' и ')} ${shoved.length>1?'в олл-ине':'идёт в олл-ин'} — обычно примерно с ${pc(rangeX(shoved[0]))}% рук. Твои шансы против них ≈ ${pc(eq)}%, для колла нужно ${pc(need)}% (доплатить ${fm(bbOf(call))} бб в банк ${fm(bbOf(pot+call))} бб).`;
-const lossv=ch===cor||ok.includes(ch)?0:Math.abs(ev);return {cor,ok,loss:r1(lossv),why,k,ctx:'call',eq,need};}
-function gHero(ch){const G=GM,p=G.toAct;if(!p||G.phase!=='act')return;const e=gEvalHero(p,ch);G.dec.push({hn:G.hn,pos:p.pos,bb:r1(bbOf(p.c+p.stack)),cards:p.cards.slice(),ch,cor:e.cor,ok:e.ok,good:ch===e.cor||e.ok.includes(ch),loss:e.loss,why:e.why,ctx:e.ctx,lvl:gBB()});
-sfx(ch==='fold'?'fold':'chips');if(ch==='fold'){p.act='fold';p.st='fold';}else if(ch==='allin'){p.act='allin';gCommitAll(p);}else{p.act='call';gCommitAll(p,Math.min(p.stack,gMax()-p.c));}
-if(G.cfg.tips){const d=G.dec[G.dec.length-1];G.tip=d.good?{v:'ok',t:'Верное решение'}:{v:'bad',t:`Лучше: ${d.cor==='allin'?'олл-ин':d.cor==='call'?'колл':'пас'}${d.loss?` · ошибка стоит ≈ ${fm(d.loss)} бб`:''}`};}
-G.toAct=null;G.ti++;render(false);gLoop();}
-async function gEndAction(){const G=GM;G.phase='show';const live=G.order.filter(x=>x.st!=='fold');
-if(live.length===1){const w=live[0],tot=G.order.reduce((a,x)=>a+x.c,0)+G.dead;w.stack+=tot;w.won=tot;G.msg=`${w.hero?'Ты забираешь':w.nm+' забирает'} банк ${fm(bbOf(tot))} бб`;sfx(w.hero?'chips':'chip');return gFinishHand();}
-live.forEach(p=>p.show=true);G.msg='Олл-ин! Карты открыты';render(false);sfx('deal');
-const hands=live.map(p=>p.cards),upd=eq=>{live.forEach((p,i)=>p.eq=eq[i]);};
-upd(mcEq(hands,[],1500));render(false);
-await new Promise(res=>exactJob(hands,[],eq=>{upd(eq);res();},G));if(G!==GM)return;render(false);
-for(const n of [3,1,1]){await sleep(1300);if(G!==GM)return;for(let i=0;i<n;i++)G.board.push(G.deck.shift());sfx('deal');await new Promise(res=>exactJob(hands,G.board,eq=>{upd(eq);res();},G));render(false);}
-await sleep(700);if(G!==GM)return;
-/* делим банк, включая побочные банки */
-const all=G.order,lv=[...new Set(live.map(p=>p.c))].sort((a,b)=>a-b),sc=new Map(live.map(p=>{const b=new Int8Array(7);b[0]=p.cards[0];b[1]=p.cards[1];for(let j=0;j<5;j++)b[2+j]=G.board[j];return [p,evf(b,7)];}));let prev=0,dead=G.dead;
-for(const L of lv){let amt=all.reduce((a,x)=>a+Math.max(0,Math.min(x.c,L)-prev),0)+dead;dead=0;const el=live.filter(p=>p.c>=L),best=Math.max(...el.map(p=>sc.get(p))),ws=el.filter(p=>sc.get(p)===best),each=Math.floor(amt/ws.length/10)*10;ws.forEach((w,i)=>{const g=i===0?amt-each*(ws.length-1):each;w.stack+=g;w.won+=g;});prev=L;}
-/* фишки сброшенных выше последнего уровня (если были) */
-const rest=all.filter(x=>x.st==='fold').reduce((a,x)=>a+Math.max(0,x.c-prev),0);if(rest){const top=live.filter(p=>p.c===prev).sort((a,b)=>sc.get(b)-sc.get(a))[0];top.stack+=rest;top.won+=rest;}
-const ws=live.filter(p=>p.won>p.c);const hero=G.P[0];G.msg=ws.map(w=>`${w.hero?'Ты выигрываешь':w.nm+' выигрывает'} ${fm(bbOf(w.won))} бб — ${MON[Math.floor(sc.get(w)/1e6)]||['старшая карта','пара','две пары','сет'][Math.floor(sc.get(w)/1e6)]}`).join(' · ');
-sfx(ws.includes(hero)?'win':live.includes(hero)?'bad':'chip');gFinishHand();}
-function gFinishHand(){const G=GM;const busted=G.P.filter(p=>!p.out&&p.stack<=0);const left=alive().length;busted.sort((a,b)=>b.c-a.c).forEach((p,i)=>{p.out=true;p.place=left-busted.length+1+(busted.length-1-i);G.places.push(p);});
-G.phase='done';const hero=G.P[0];if(hero.out){G.over=true;G.place=hero.place;}else if(alive().length===1){G.over=true;G.place=1;}render(false);if(!G.over&&!G.dec.some(x=>x.hn===G.hn&&x.ch!=='fold')){const hn=G.hn,sd=G.order.filter(x=>x.show).length>1;setTimeout(()=>{if(G===GM&&G.hn===hn&&G.phase==='done')gNewHand();},(sd?2600:1300)*GSPD);}if(G.over)setTimeout(()=>{if(G===GM)gGameOver();},900);}
-function gGameOver(){const G=GM;if(G.fin)return;G.fin=true;const pay=PAY[G.cfg.n],prize=pay[G.place-1]||0,good=G.dec.filter(d=>d.good).length,loss=r1(G.dec.reduce((a,d)=>a+d.loss,0));
-const xp=good*3+(G.dec.length-good)+(G.place===1?50:prize?25:5);G.xp=xp;S.xp+=xp;S.games=S.games||[];S.games.push({ts:Date.now(),n:G.cfg.n,st:G.cfg.st,place:G.place,dec:G.dec.length,ok:good,loss,itm:prize>0});if(S.games.length>100)S.games=S.games.slice(-100);
-const d=today();S.days[d]=(S.days[d]||0)+G.dec.length;if(S.last!==d){const y=new Date();y.setDate(y.getDate()-1);S.streak=S.last===ymd(y)?(S.streak||0)+1:1;S.last=d;}S.bestStreak=Math.max(S.bestStreak||0,S.streak);
-G.newAch=checkAch();save();sfx(prize?'win':'end');render();}
-/* ---------- экран игры ---------- */
-function gTableQ(){const G=GM,al=G.order;return {N:al.length,hero:G.P[0].out?al[0].pos:G.P[0].pos,hand:G.P[0].cards||[],board:G.board,pot:G.phase==='act'?bbOf(G.dead):G.phase==='done'?0:bbOf(G.dead+al.reduce((a,p)=>a+p.c,0)),
-seats:al.map(p=>({p:p.pos,s:bbOf(p.stack),b:G.phase==='act'?bbOf(p.c):0,f:p.st==='fold',ai:p.st==='allin'&&p.c>0,nm:p.hero?'':p.nm,cards:!p.hero&&p.show?p.cards:null,eq:p.show&&p.eq!=null?p.eq:null,win:p.won>0&&G.phase==='done'?bbOf(p.won):0,turn:G.toAct===p,acted:p.act}))};}
-function vGame(){if(!GM){app.innerHTML=`<div class="wrap"><div class="ph"><h1>Игра с ботами</h1><p>Турбо-SNG: олл-ин или пас против ${GSET.n-1} ${GSET.n-1===2?'ботов':'ботов'} с разными характерами. Карты сдаются честно, проценты считаются точно.</p></div>
-<div class="card stack" style="margin-top:14px"><div class="fl"><span>Игроков за столом</span>${seg('gn',GSET.n,[[3,'3'],[6,'6'],[8,'8']])}</div><div class="fl"><span>Стартовый стек</span>${seg('gst',GSET.st,[[10,'10 бб'],[15,'15 бб'],[20,'20 бб']])}</div><div class="fl"><span>Блайнды растут</span>${seg('glv',GSET.lv,[[5,'каждые 5'],[8,'каждые 8'],[12,'каждые 12']])}</div>
+function gStart(){const n=GSET.n,names=cshuffle(BOTS.slice()).slice(0,n-1);GM={cfg:{...GSET},P:[{nm:'Ты',hero:true,stack:GSET.st*100}].concat(names.map(([nm,sty,ds])=>({nm,sty,ds,stack:GSET.st*100}))),btnId:rU(n),hn:0,lvl:0,dec:[],msg:'',places:[],tok:0};
+  GM.P.forEach((p,i)=>{p.id=i;p.out=false;});view='game';gNewHand();}
+function gNewHand(){const G=GM;G.hn++;if(G.hn>1&&(G.hn-1)%G.cfg.lv===0)G.lvl++;const n=G.P.length;let b=G.btnId;do{b=(b+1)%n;}while(G.P[b].out);G.btnId=b;
+  const al=G.P.filter(p=>!p.out),BB=gBB(),ante=Math.round(BB*.125*al.length/10)*10;
+  G.H=hNew(al,b,BB,ante,G.cfg.mode==='pf',cshuffle([...Array(52).keys()]));G.msg='';G.tip=null;G.anim={deal:true};G.res=null;G.phase='play';sfx('deal');render(false);G.anim=null;
+  setTimeout(()=>{if(G===GM)gLoop();},650*GSPD);}
+const heroSeat=()=>GM.H.S.find(x=>x.pl.hero);
+async function gLoop(){const G=GM,H=G.H;
+  while(G===GM&&G.H===H){
+    if(H.over)return gShowdown();
+    if(H.roundDone){await gStreet();continue;}
+    const x=H.toAct;if(!x){H.roundDone=true;continue;}
+    if(x.pl.hero){if(H.pf&&H.street>0){hAct(H,x,'check');continue;}G.wait=true;G.raiseTo=null;render(false);return;}
+    G.wait=false;render(false);const hs=heroSeat();await sleep(hs&&!hs.f?rnd(600,950):rnd(280,420));if(G!==GM||G.H!==H)return;
+    const d=botDecide(H,x),mv=hAct(H,x,d.type,d.to);G.anim={act:x.pos};if(mv)G.anim.bet={[x.pos]:1};if(x.f)G.anim.fold={[x.pos]:1};
+    sfx(x.f?'fold':x.lt==='check'?'tick':x.lt==='allin'?'chips':'chip');render(false);G.anim=null;}}
+async function gStreet(){const G=GM,H=G.H;if(H.S.some(x=>x.bet)){await sleep(420);if(G!==GM)return;const col=hCollect(H);G.anim={collect:col,pot:true};render(false);G.anim=null;sfx('chips');await sleep(480);if(G!==GM)return;}else hCollect(H);
+  if(hRunout(H)&&!H.shown){H.shown=true;hLive(H).forEach(x=>x.show=true);G.anim={flip:Object.fromEntries(hLive(H).filter(x=>!x.pl.hero).map(x=>[x.pos,1]))};G.msg='Олл-ин! Карты открыты';sfx('deal');gEq(H);render(false);G.anim=null;await sleep(1500);if(G!==GM)return;}
+  if(H.street===3){H.over=true;return;}
+  const b0=H.board.length;hDeal(H);G.anim={board0:b0};sfx('deal');
+  if(H.shown){await new Promise(r=>{gEq(H,r);});}else{H.toAct=hNext(H,-1);if(!H.toAct)H.roundDone=true;}
+  render(false);G.anim=null;if(H.shown){await sleep(1300);if(G!==GM)return;H.roundDone=true;}}
+function gEq(H,cb){const live=hLive(H),hands=live.map(x=>x.cards);if(H.board.length<5){live.forEach((x,i)=>x.eq=mcEq(hands,H.board,800)[i]);exactJob(hands,H.board,eq=>{live.forEach((x,i)=>x.eq=eq[i]);if(GM&&GM.H===H)render(false);if(cb)cb();},GM);}else{live.forEach(x=>x.eq=null);if(cb)cb();}}
+async function gShowdown(){const G=GM,H=G.H;G.wait=false;
+  if(H.S.some(x=>x.bet)){await sleep(450);const col=hCollect(H);G.anim={collect:col,pot:true};render(false);G.anim=null;await sleep(500);if(G!==GM)return;}
+  const live=hLive(H);
+  if(live.length>1){while(H.board.length<5){const b0=H.board.length;hDeal(H);G.anim={board0:b0};render(false);G.anim=null;await sleep(900);if(G!==GM)return;}
+    if(!H.shown){H.shown=true;live.forEach(x=>x.show=true);G.anim={flip:Object.fromEntries(live.filter(x=>!x.pl.hero).map(x=>[x.pos,1]))};sfx('deal');render(false);G.anim=null;await sleep(900);if(G!==GM)return;}
+    live.forEach(x=>x.eq=null);}
+  const {win,sc}=hPots(H);H.S.forEach(x=>{x.won=win.get(x)||0;x.pl.stack=x.stack+x.won;});
+  const ws=H.S.filter(x=>x.won>0),hero=heroSeat();
+  const cat=s=>['старшая карта','пара','две пары','тройка','стрит','флеш','фулл-хаус','каре','стрит-флеш'][Math.floor(s/1e6)];
+  G.msg=ws.map(w=>`${w.pl.hero?'Ты выигрываешь':w.pl.nm+' выигрывает'} ${fm(w.won/H.BB)} бб${sc.size?` — ${cat(sc.get(w))}`:''}`).join(' · ');
+  G.anim={win:1};G.phase='done';sfx(hero&&hero.won?'win':hero&&!hero.f?'bad':'chips');render(false);G.anim=null;
+  const busted=G.P.filter(p=>!p.out&&p.stack<=0),left=alive().length;busted.sort((a,b)=>{const sa=H.S.find(x=>x.pl===a),sb=H.S.find(x=>x.pl===b);return (sb?sb.tot:0)-(sa?sa.tot:0);}).forEach((p,i)=>{p.out=true;p.place=left-i;G.places.push(p);});
+  const h0=G.P[0];if(h0.out){G.over=true;G.place=h0.place;}else if(alive().length===1){G.over=true;G.place=1;}
+  render(false);if(G.over){setTimeout(()=>{if(G===GM)gGameOver();},1600*GSPD);return;}
+  const heroIn=hero&&H.log.some(l=>l[1]===hero.pos&&l[2]!=='Пас');if(!heroIn){const hn=G.hn;setTimeout(()=>{if(G===GM&&G.hn===hn&&G.phase==='done')gNewHand();},(live.length>1?2600:1500)*GSPD);}}
+function gHeroAct(type,to){const G=GM,H=G&&G.H,x=H&&H.toAct;if(!x||!x.pl.hero||G.phase!=='play')return;
+  let g=null;try{g=gradeHero(H,x,type);}catch(e){console.error(e);}
+  if(g){G.dec.push({hn:G.hn,street:H.street,pos:x.pos,bb:r1(effBB(H,x)),cards:x.cards.slice(),board:H.board.slice(),ch:type,cor:g.cor,good:g.good,loss:g.loss,why:g.why});if(G.cfg.tips)G.tip=g.good?{v:'ok',t:'Верное решение'}:{v:'bad',t:`Лучше: ${ACTN[g.cor]}${g.loss?` · ошибка стоит ≈ ${fm(g.loss)} бб`:''}`};}else if(G.cfg.tips)G.tip=null;
+  const mv=hAct(H,x,type,to);G.anim={act:x.pos};if(mv)G.anim.bet={[x.pos]:1};if(x.f)G.anim.fold={[x.pos]:1};G.wait=false;sfx(x.f?'fold':x.lt==='check'?'tick':x.lt==='allin'?'chips':'chip');render(false);G.anim=null;gLoop();}
+function gGameOver(){const G=GM;if(G.fin)return;G.fin=true;const pay=PAY[G.cfg.n]||[100],prize=pay[G.place-1]||0,good=G.dec.filter(d=>d.good).length,loss=r1(G.dec.reduce((a,d)=>a+d.loss,0));
+  const xp=good*3+(G.dec.length-good)+(G.place===1?50:prize?25:5);G.xp=xp;S.xp+=xp;S.games=S.games||[];S.games.push({ts:Date.now(),n:G.cfg.n,st:G.cfg.st,mode:G.cfg.mode,place:G.place,dec:G.dec.length,ok:good,loss,itm:prize>0});if(S.games.length>100)S.games=S.games.slice(-100);
+  const d=today();S.days[d]=(S.days[d]||0)+G.dec.length;if(S.last!==d){const y=new Date();y.setDate(y.getDate()-1);S.streak=S.last===ymd(y)?(S.streak||0)+1:1;S.last=d;}S.bestStreak=Math.max(S.bestStreak||0,S.streak);
+  G.newAch=checkAch();save();sfx(prize?'win':'end');render();}
+
+/* ================= ЭКРАН ИГРЫ ================= */
+function gTableQ(){const G=GM,H=G.H,A=G.anim||{},hero=heroSeat(),col=A.collect,collected=H.S.reduce((a,x)=>a+x.tot-x.bet,0)+H.dead;
+  return {game:true,anim:{deal:A.deal,board0:A.board0,act:A.act,bet:A.bet,fold:A.fold,flip:A.flip,pot:A.pot},N:H.S.length,hero:hero?hero.pos:H.S[0].pos,hand:hero?hero.cards:[],board:H.board,pot:G.phase==='done'?0:collected/H.BB,
+  seats:H.S.map(x=>({p:x.pos,s:(G.phase==='done'?x.pl.stack:x.stack)/H.BB,b:x.bet/H.BB,f:x.f,ai:x.ai&&G.phase!=='done',cards:!x.pl.hero&&x.show?x.cards:null,eq:x.show&&x.eq!=null?x.eq:null,la:G.phase==='done'?'':x.la,lt:x.lt,turn:H.toAct===x&&G.phase==='play'&&!H.roundDone,
+    cb:col&&col.get(x)?col.get(x)/H.BB:0,wb:A.win&&x.won?x.won/H.BB:0,win:G.phase==='done'&&x.won?x.won/H.BB:0,wn:G.phase==='done'&&x.won>0}))};}
+function rzPresets(H,x,L){const pot=H.S.reduce((a,y)=>a+y.tot,0)+H.dead,BB=H.BB,c=v=>Math.max(L.minTo,Math.min(L.maxTo,r10(v))),o=[];
+  if(H.street===0&&H.curBet<=BB){[[2,'2 бб'],[2.5,'2,5 бб'],[3,'3 бб']].forEach(([m,l])=>o.push([l,c(m*BB+(H.S.filter(y=>y.pfa==='l').length*BB))]));}
+  else if(H.street===0){[[2.5,'×2,5'],[3,'×3'],[4,'×4']].forEach(([m,l])=>o.push([l,c(H.curBet*m)]));}
+  else{[[.33,'⅓ банка'],[.5,'½ банка'],[.75,'¾ банка'],[1,'Банк']].forEach(([f,l])=>o.push([l,c(H.curBet===0?f*pot:x.bet+L.toCall+f*(pot+L.toCall))]));}
+  o.push(['Олл-ин',L.maxTo]);const seen=new Set();return o.filter(([,v])=>{if(seen.has(v))return false;seen.add(v);return true;});}
+function heroPanel(){const G=GM,H=G.H,x=H.toAct;const L=hLegal(H,x),BB=H.BB,v=G.raiseTo!=null?G.raiseTo:L.minTo;let h='';
+  if(L.canRaise&&!H.pf&&L.maxTo>L.minTo){h+=`<div class="rzp">${rzPresets(H,x,L).map(([l,val])=>`<button data-a="grz" data-v="${val}" class="${val===v?'on':''}">${l}</button>`).join('')}</div><div class="rzs"><input type="range" id="grange" min="${L.minTo}" max="${L.maxTo}" step="10" value="${v}" aria-label="Размер ставки"><b id="grv">${fm(v/BB)} бб</b></div>`;}
+  const btns=[];if(L.fold)btns.push(['fold','Пас','a0']);if(L.check)btns.push(['check','Чек','a1']);else if(L.call)btns.push(['call',L.call>=x.stack?`Колл · олл-ин ${fm((x.bet+L.call)/BB)}`:`Колл ${fm(L.call/BB)}`,'a1']);
+  if(L.canRaise){const isAll=H.pf||v>=L.maxTo||L.maxTo<=L.minTo;btns.push([isAll?'allin':'raise',isAll?`Олл-ин ${fm(L.maxTo/BB)}`:`${H.curBet?'Рейз до':'Ставка'} ${fm(v/BB)}`,isAll?'a3':'a2']);}
+  return h+`<div class="opts g3">${btns.map(([id,l,c],i)=>`<button class="opt ${c}" data-a="gact" data-id="${id}"><span class="hk">${i+1}</span>${esc(l)}</button>`).join('')}</div>`;}
+const STR=['Префлоп','Флоп','Тёрн','Ривер'];
+function vGame(){if(!GM){const full=GSET.mode==='full',stO=full?[[25,'25 бб'],[50,'50 бб'],[100,'100 бб']]:[[10,'10 бб'],[15,'15 бб'],[20,'20 бб']];if(!stO.some(o=>o[0]===GSET.st))GSET.st=stO[1][0];
+  app.innerHTML=`<div class="wrap"><div class="ph"><h1>Игра с ботами</h1><p>${full?'Полный холдем: ставки на всех улицах':'Олл-ин или пас: стадия, где решаются турниры'} против ${GSET.n-1} ${GSET.n-1===1?'бота':GSET.n-1<5?'ботов':'ботов'} с разными характерами. Карты сдаются честно, проценты считаются точно.</p></div>
+<div class="card stack" style="margin-top:14px"><div class="fl"><span>Режим</span>${seg('gmode',GSET.mode,[['full','Полный холдем'],['pf','Олл-ин или пас']])}</div><div class="fl"><span>Игроков за столом</span>${seg('gn',GSET.n,[[2,'2'],[3,'3'],[6,'6'],[8,'8']])}</div><div class="fl"><span>Стартовый стек</span>${seg('gst',GSET.st,stO)}</div><div class="fl"><span>Блайнды растут</span>${seg('glv',GSET.lv,[[5,'каждые 5'],[10,'каждые 10'],[15,'каждые 15']])}</div>
 <div class="fl"><span>Подсказки</span>${seg('gtip',GSET.tips?1:0,[[0,'Разбор в конце'],[1,'Сразу после хода']])}</div>
-<p class="note">Призовые места: ${PAY[GSET.n].map((p,i)=>`${i+1}-е — ${p}%`).join(', ')}. Каждое твоё решение тренажёр проверяет по тем же правилам, что и в задачах, и в конце показывает ошибки с ценой в бб.</p><button class="btn pri" data-a="gstart">Начать игру</button></div>
-<details class="lesson" style="margin-top:12px"><summary>Как устроена игра</summary><div class="lb"><p>Играем только до флопа: каждый твой ход — олл-ин, колл олл-ина или пас. Это стадия, где решаются турниры на 10–20 бб.</p><p>Колода перемешивается встроенным криптогенератором браузера — тем же способом, что в покер-румах. Боты не видят твоих карт и не знают, что придёт.</p><p>Когда олл-ин уравняли, карты открываются и показываются точные шансы: тренажёр перебирает все возможные доски. 70% значит, что такой олл-ин выигрывается 7 раз из 10, а не каждый раз.</p><p>Если уравняли несколько игроков с разными стеками, банк делится на основной и побочные — как в настоящем покере.</p></div></details>
-${(S.games||[]).length?`<h2 class="sec-h">Последние игры</h2><div class="card bars">${S.games.slice(-6).reverse().map(g=>`<div class="bar"><span>${g.place}-е место из ${g.n} · ${g.st} бб</span><span class="n">${g.itm?'в призах':'без приза'} · ошибок ${g.dec-g.ok}${g.loss?` (−${fm(g.loss)} бб)`:''}</span></div>`).join('')}</div>`:''}</div>`;return;}
-const G=GM;if(G.fin)return vGameOver();
-const hero=G.P[0],opts=G.toAct?gHeroOpts():null,al=alive();
-app.innerHTML=`<div class="qtop wrap"><button class="ib" data-a="gquit" aria-label="Выйти из игры">${IC.x}</button><div style="flex:1;font-size:13.5px;color:var(--mut)"><b style="color:var(--ink)">Раздача ${G.hn}</b> · блайнды ${gBB()/2}/${gBB()} · осталось ${al.length} из ${G.cfg.n}</div><button class="ib" data-a="snd" aria-label="Звук">${S.set.snd?IC.son:IC.soff}</button></div>
+<p class="note">Призовые места: ${(PAY[GSET.n]||[100]).map((p,i)=>`${i+1}-е — ${p}%`).join(', ')}. Твои решения тренажёр проверяет по тем же правилам, что и в задачах, и в конце показывает ошибки с ценой в бб.</p><button class="btn pri" data-a="gstart">Начать игру</button></div>
+<details class="lesson" style="margin-top:12px"><summary>Как устроена игра</summary><div class="lb"><p>Колода перемешивается встроенным криптогенератором браузера — так же, как в покер-румах. Боты не видят твоих карт и не знают, что придёт.</p><p>Если игроки в олл-ине, карты открываются и показываются точные шансы: тренажёр перебирает все возможные доски. 70% значит, что такой олл-ин выигрывается 7 раз из 10, а не каждый раз.</p><p>Правила как в настоящем холдеме: минимальный рейз, олл-ин меньше минимального рейза не открывает торговлю заново, основной и побочные банки.</p><p>Проверяются решения до флопа (открытие, ответ на рейз, олл-ины) и коллы ставок после флопа — по шансам против обычных рук соперника.</p></div></details>
+${(S.games||[]).length?`<h2 class="sec-h">Последние игры</h2><div class="card bars">${S.games.slice(-6).reverse().map(g=>`<div class="bar"><span>${g.place}-е место из ${g.n} · ${g.st} бб${g.mode==='full'?'':' · олл-ин/пас'}</span><span class="n">${g.itm?'в призах':'без приза'} · ошибок ${g.dec-g.ok}${g.loss?` (−${fm(g.loss)} бб)`:''}</span></div>`).join('')}</div>`:''}</div>`;return;}
+  const G=GM;if(G.fin)return vGameOver();const H=G.H,al=alive(),hero=heroSeat(),my=G.wait&&H.toAct&&H.toAct.pl.hero;
+  app.innerHTML=`<div class="qtop wrap"><button class="ib" data-a="gquit" aria-label="Выйти из игры">${IC.x}</button><div style="flex:1;font-size:13px;color:var(--mut);line-height:1.35"><b style="color:var(--ink)">Раздача ${G.hn} · ${STR[H.street]}</b><br>блайнды ${gBB()/2}/${gBB()} · ${al.length} из ${G.cfg.n} в игре</div><button class="ib" data-a="snd" aria-label="Звук">${S.set.snd?IC.son:IC.soff}</button></div>
 <div class="wrap"><div class="tblwrap">${tableSVG(gTableQ())}</div>
-<div class="gmsg${G.msg?'':' e'}">${G.toAct?'Твой ход':esc(G.msg||(G.phase==='act'?'Игроки думают…':''))}</div>
+<div class="gmsg${G.msg||my?'':' e'}">${my?'Твой ход':esc(G.msg||(G.phase==='play'?'Игроки думают…':''))}</div>
 ${G.tip?`<div class="gtip ${G.tip.v}">${esc(G.tip.t)}</div>`:''}
-${opts?`<div class="opts">${opts.map(([id,l,c],i)=>`<button class="opt ${c}" data-a="gact" data-id="${id}"><span class="hk">${i+1}</span>${esc(l)}</button>`).join('')}</div>`:''}
+${my?heroPanel():''}
 ${G.phase==='done'&&!G.over?`<button class="btn pri" data-a="gnext" id="nx">Следующая раздача</button>`:''}${G.over&&!G.fin?'<p class="note" style="text-align:center">Игра окончена…</p>':''}
-<div class="plist">${G.P.map(p=>`<div class="${p.out?'out':''}"><b>${esc(p.nm)}${!p.out&&p.pos?` <small>${p.pos}</small>`:''}</b><span>${p.hero?'это ты':esc(p.ds)}</span><em>${p.out?`${p.place}-е место`:p.st==='allin'&&G.phase!=='done'?`олл-ин ${fm(bbOf(p.c))} бб`:fm(bbOf(p.stack))+' бб'}</em></div>`).join('')}</div></div>`;
-if(G.toAct){const b=$('.opt');if(b)b.focus({preventScroll:true});}}
-function vGameOver(){const G=GM,pay=PAY[G.cfg.n],prize=pay[G.place-1]||0,bad=G.dec.filter(d=>!d.good),loss=r1(bad.reduce((a,d)=>a+d.loss,0)),na=(G.newAch||[]).map(id=>ACH.find(a=>a[0]===id));
-app.innerHTML=`<div class="wrap"><div class="resh"><p class="mut" style="margin-bottom:12px">Игра окончена · ${G.hn} раздач</p><div class="ring">${ringSVG(prize?1:(G.cfg.n-G.place+1)/G.cfg.n,prize?'#f5c451':'#ef4444',8)}<b class="num">${G.place}<small>место из ${G.cfg.n}</small></b></div><h1>${G.place===1?'Победа!':prize?'В призах':'Без приза'}</h1><p>${prize?`Приз: ${prize}% призового фонда`:`Призовых мест: ${pay.length}`} · +${G.xp} опыта</p></div>
+<div class="plist">${G.P.map(p=>{const s=H.S.find(x=>x.pl===p);return `<div class="${p.out?'out':''}"><b>${esc(p.nm)}${!p.out&&s?` <small>${s.pos}</small>`:''}</b><span>${p.hero?'это ты':esc(p.ds)}</span><em>${p.out?`${p.place}-е место`:fm(((s&&G.phase!=='done'?s.stack:p.stack))/H.BB)+' бб'}</em></div>`;}).join('')}</div></div>`;}
+function vGameOver(){const G=GM,pay=PAY[G.cfg.n]||[100],prize=pay[G.place-1]||0,bad=G.dec.filter(d=>!d.good),loss=r1(bad.reduce((a,d)=>a+d.loss,0)),na=(G.newAch||[]).map(id=>ACH.find(a=>a[0]===id));
+  app.innerHTML=`<div class="wrap"><div class="resh"><p class="mut" style="margin-bottom:12px">Игра окончена · ${G.hn} раздач</p><div class="ring">${ringSVG(prize?1:(G.cfg.n-G.place+1)/G.cfg.n,prize?'#f5c451':'#ef4444',8)}<b class="num">${G.place}<small>место из ${G.cfg.n}</small></b></div><h1>${G.place===1?'Победа!':prize?'В призах':'Без приза'}</h1><p>${prize?`Приз: ${prize}% призового фонда`:`Призовых мест: ${pay.length}`} · +${G.xp} опыта</p></div>
 ${na.map(a=>`<div class="unlock"><i>🏆</i><div><b>Достижение: ${a[1]}</b><span>${a[2]}</span></div></div>`).join('')}
-<div class="k4" style="margin:14px 0"><div><b>${G.dec.length}</b><span>твоих решений</span></div><div><b>${G.dec.length-bad.length}</b><span>верных</span></div><div><b>${bad.length}</b><span>ошибок</span></div><div><b>${loss?'−'+fm(loss):'0'}</b><span>бб на ошибках</span></div></div>
+<div class="k4" style="margin:14px 0"><div><b>${G.dec.length}</b><span>решений проверено</span></div><div><b>${G.dec.length-bad.length}</b><span>верных</span></div><div><b>${bad.length}</b><span>ошибок</span></div><div><b>${loss?'−'+fm(loss):'0'}</b><span>бб на ошибках</span></div></div>
 <div class="nextcard"><span class="nl">Что дальше</span><p>${bad.length?'Посмотри ошибки ниже — это самое полезное из игры. Потом можно сыграть ещё раз.':'Ни одной ошибки — отличная игра. Попробуй другой формат или больше игроков.'}</p><button class="btn pri" data-a="gagain">Сыграть ещё</button><div class="links"><button data-a="gsetup">Другие настройки</button><button data-a="nav" data-v="home">На главную</button></div></div>
-<h2 class="sec-h">${bad.length?`Ошибки · ${bad.length}`:'Твои решения'}</h2>${(bad.length?bad:G.dec).map(d=>`<div class="card" style="margin-bottom:8px"><div style="display:flex;align-items:center;gap:8px;margin-bottom:6px">${d.cards.map(mcard).join('')}<b style="margin-left:4px">Раздача ${d.hn} · ${d.pos} · ${fm(d.bb)} бб</b></div><div class="ans"><span class="pill ${d.good?'grn':'red'}">Ты: ${({fold:'пас',allin:'олл-ин',call:'колл'})[d.ch]}</span>${d.good?'':`<span class="pill grn">Лучше: ${({fold:'пас',allin:'олл-ин',call:'колл'})[d.cor]}</span>${d.loss?`<span class="pill red">≈ −${fm(d.loss)} бб</span>`:''}`}</div><p class="mut" style="font-size:14px">${esc(d.why)}</p></div>`).join('')||'<p class="mut">Тебе не пришлось принимать решений.</p>'}</div>`;}
+<h2 class="sec-h">${bad.length?`Ошибки · ${bad.length}`:'Твои решения'}</h2>${(bad.length?bad:G.dec).map(d=>`<div class="card" style="margin-bottom:8px"><div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:6px">${d.cards.map(mcard).join('')}${d.board.length?`<span class="mut" style="margin:0 2px">·</span>${d.board.map(mcard).join('')}`:''}</div><b style="font-size:14px">Раздача ${d.hn} · ${STR[d.street]} · ${d.pos} · ${fm(d.bb)} бб</b><div class="ans" style="margin-top:6px"><span class="pill ${d.good?'grn':'red'}">Ты: ${ACTN[d.ch]}</span>${d.good?'':`<span class="pill grn">Лучше: ${ACTN[d.cor]}</span>${d.loss?`<span class="pill red">≈ −${fm(d.loss)} бб</span>`:''}`}</div><p class="mut" style="font-size:14px">${esc(d.why)}</p></div>`).join('')||'<p class="mut">В этой игре не было проверяемых решений.</p>'}</div>`;}
 function gAct(a,ds){switch(a){
-case'gstart':gStart();break;case'gagain':gStart();break;case'gsetup':GM=null;render();break;
+case'gstart':case'gagain':gStart();break;case'gsetup':GM=null;render();break;
 case'gnext':if(GM&&GM.phase==='done'&&!GM.over)gNewHand();break;
-case'gact':gHero(ds.id);break;
+case'gact':{const H=GM&&GM.H;if(!H||!H.toAct)return true;const L=hLegal(H,H.toAct);gHeroAct(ds.id,ds.id==='raise'?(GM.raiseTo!=null?GM.raiseTo:L.minTo):undefined);break;}
+case'grz':GM.raiseTo=+ds.v;render(false);break;
 case'gquit':if(GM&&!GM.fin){if(confirm('Выйти из игры? Прогресс этой игры не сохранится.')){GM=null;render();}}else{GM=null;render();}break;
+case'gmode':GSET.mode=ds.v;GSET.st=ds.v==='full'?50:15;render(false);break;
 case'gn':GSET.n=+ds.v;render(false);break;case'gst':GSET.st=+ds.v;render(false);break;case'glv':GSET.lv=+ds.v;render(false);break;case'gtip':GSET.tips=ds.v==='1';render(false);break;
 default:return false;}return true;}
-ACH.push(['sng1','Первая игра','Сыграть турбо-SNG с ботами',s=>(s.games||[]).length>=1],['sngitm','В призах','5 раз попасть в призы в игре с ботами',s=>(s.games||[]).filter(g=>g.itm).length>=5],['sngwin','Чемпион стола','Выиграть турбо-SNG',s=>(s.games||[]).some(g=>g.place===1)],['sngclean','Без единой ошибки','Сыграть SNG с 5+ решениями без ошибок',s=>(s.games||[]).some(g=>g.dec>=5&&g.ok===g.dec)]);
+document.addEventListener('input',e=>{if(e.target.id==='grange'&&GM&&GM.H&&GM.H.toAct){const v=+e.target.value,H=GM.H,L=hLegal(H,H.toAct);GM.raiseTo=v;const b=$('#grv');if(b)b.textContent=fm(v/H.BB)+' бб';const btn=document.querySelector('.opt[data-id=raise],.opt[data-id=allin]');if(btn){const all=v>=L.maxTo;btn.dataset.id=all?'allin':'raise';btn.className='opt '+(all?'a3':'a2');btn.innerHTML=`<span class="hk">3</span>${all?`Олл-ин ${fm(L.maxTo/H.BB)}`:`${H.curBet?'Рейз до':'Ставка'} ${fm(v/H.BB)}`}`;}document.querySelectorAll('.rzp button').forEach(b=>b.classList.toggle('on',+b.dataset.v===v));}});
+ACH.push(['sng1','Первая игра','Сыграть турнир с ботами',s=>(s.games||[]).length>=1],['sngitm','В призах','5 раз попасть в призы в игре с ботами',s=>(s.games||[]).filter(g=>g.itm).length>=5],['sngwin','Чемпион стола','Выиграть турнир с ботами',s=>(s.games||[]).some(g=>g.place===1)],['sngclean','Без единой ошибки','Сыграть турнир с 5+ решениями без ошибок',s=>(s.games||[]).some(g=>g.dec>=5&&g.ok===g.dec)]);
 /* учебник: таблицы рук */
 const BK=[['до 7 бб',5],['8–12 бб',10],['12–18 бб',15],['18–25 бб',21],['25–40 бб',32],['40+ бб',50]],RBK=[['8–12 бб',10],['12–18 бб',15],['18–25 бб',21]],VBK=[['до 7 бб',5],['8–12 бб',10],['12–18 бб',15]];
 const PCOL=['#0a4d30','#0e6b43','#22894f','#47a764','#86c47c','#c3dc86','#ecd98c'];
@@ -1033,7 +1163,7 @@ document.addEventListener('click',e=>{if(e.target.id==='gsh'){glossSheet();retur
 document.addEventListener('change',e=>{const c=e.target.dataset&&e.target.dataset.c;if(!c)return;const v=e.target.value;if(['tb','bk','rb','vb'].includes(c))LG[c]=+v;else LG[c]=v;if(c==='tb')LG.pos=LG.tb===2?'SB':(LG.sit==='call'?'BTN':'ALL');if(c==='sit'&&v==='call'&&LG.pos==='ALL')LG.pos=LG.tb===2?'SB':'BTN';if(c==='sit'&&v!=='call'&&LG.tb!==2)LG.pos='ALL';render(false);});
 document.addEventListener('input',e=>{if(e.target.id==='numin'){const m=$('#numerr');if(m)m.textContent='';}});
 document.addEventListener('keydown',e=>{if(view==='game'&&GM){if(e.target.tagName==='INPUT')return;const n=parseInt(e.key,10);if(n>=1&&n<=3){const b=document.querySelectorAll('.opt')[n-1];if(b)b.click();}else if(e.key==='Enter'){const nx=$('#nx');if(nx){e.preventDefault();nx.click();}}return;}if(view!=='quiz')return;if(e.target.id==='numin'&&e.key==='Enter'){e.preventDefault();const b=$('#numbtn');if(b&&!b.disabled)b.click();return;}if(e.target.tagName==='TEXTAREA'||e.target.tagName==='INPUT')return;const n=parseInt(e.key,10);if(n>=1&&n<=4){const b=document.querySelectorAll('.opt')[n-1];if(b&&!b.disabled)b.click();}else if(e.key==='Enter'){const nx=$('#nx');if(nx){e.preventDefault();nx.click();}}});
-window.__PT={setSpd:v=>{GSPD=v;},GSET,gStart,gHero,evf,exactJob,mcEq,cshuffle,get GM(){return GM;},tableSVG,preLine,pushEV,callRangePct,G,classify,ev,equity,PA,PP,pushPct,genQ,SKL,CTX,texture,scary,get S(){return S;}};
+window.__PT={setSpd:v=>{GSPD=v;},GSET,gStart,gHeroAct,hNew,hAct,hLegal,hPots,botDecide,hLive,evf,exactJob,mcEq,cshuffle,get GM(){return GM;},tableSVG,preLine,pushEV,callRangePct,G,classify,ev,equity,PA,PP,pushPct,genQ,SKL,CTX,texture,scary,get S(){return S;}};
 render();initDB();
 }
 </script>
