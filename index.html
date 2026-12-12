@@ -72,8 +72,8 @@ p{margin:0}
 .hc-top{display:flex;align-items:center;gap:16px;margin-bottom:16px}
 .ring{width:84px;height:84px;flex:none;position:relative}
 .ring svg{width:100%;height:100%;transform:rotate(-90deg)}
-.ring b{position:absolute;inset:0;display:grid;place-items:center;font-size:20px;font-weight:800;line-height:1}
-.ring b small{display:block;font-size:11px;font-weight:600;color:var(--mut);margin-top:2px;text-align:center}
+.ring b{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:22px;font-weight:800;line-height:1;text-align:center}
+.ring b small{display:block;font-size:10.5px;font-weight:600;color:var(--mut);line-height:1.15}
 .hc-top h1{font-size:22px;margin-bottom:4px}
 .hc-top p{color:var(--mut);font-size:14px}
 .kp{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:14px}
@@ -582,7 +582,8 @@ syncMsg='Прогресс сохраняется в аккаунте и виде
 /* ---------- адаптация ---------- */
 function pickCtx(sk){const L=CTX[sk],w=L.map(c=>{const s=S.ctx[c];if(!s||s.n<2)return 2;return .6+4*((s.n-s.c)/s.n);});return wpick(L,w);}
 function skillW(s){const b=s==='pko'?(S.set.tt==='pko'?1.5:.3):BW[S.set.sp][s],k=S.sk[s];if(!k||k.n<3)return b*3;const errs=k.r.slice(-10).filter(x=>!x).length;let w=b*(.4+3*Math.pow(1-k.m,2)+errs*.35);if(k.m>=.75&&(Date.now()-k.t)/864e5>=2)w*=1.6;return w;}
-function genQ(sk){for(let t=0;t<6;t++){try{const q=G[sk](pickCtx(sk));if(q)return q;}catch(e){console.error(e);}}return G.push(pickCtx('push'));}
+const qSig=q=>[q.sk,q.hero,q.hand.map(x=>x>>2).sort().join('.')+((q.hand[0]&3)===(q.hand[1]&3)?'s':'o'),q.board.map(x=>x>>2).sort().join('.')].join('|');
+function genQ(sk){if(!Array.isArray(S.seen))S.seen=[];let last=null;for(let t=0;t<12;t++){try{const q=G[sk](pickCtx(sk));if(!q)continue;last=q;const sg=qSig(q);if(S.seen.includes(sg)&&t<11)continue;S.seen.push(sg);if(S.seen.length>300)S.seen=S.seen.slice(-300);return q;}catch(e){console.error(e);}}return last||G.push(pickCtx('push'));}
 function buildSession(kind,skill){const L=S.set.len;let plan=[];
 if(kind==='review')plan=S.mis.slice().sort((a,b)=>a.due-b.due).slice(0,L).map(m=>({q:Object.assign(clone(m.q),{rev:m.id,id:m.id+'v'+Date.now().toString(36)})}));
 else if(kind==='skill')plan=Array.from({length:L},()=>({sk:skill}));
@@ -687,11 +688,11 @@ let focus='';
 if(diag)focus=`<div class="card focus"><h2>С чего начать</h2><p class="mut">Первая серия — диагностика: по одной раздаче из каждой из ${SKL.length} тем. По ответам тренажёр найдёт слабые места и будет чаще давать именно их, а ошибки вернёт на повтор, пока не закрепишь.</p></div>`;
 else focus=`<div class="card focus"><h2>Фокус сейчас</h2>${wctx.length?`<p class="mut">Чаще всего ошибаешься здесь:</p><ul>${wctx.map(([k,e])=>`<li><b>${esc(CTXN[k]||k)}</b> — ${pc(e*100)}% ошибок. <span class="mut">${esc(TIPS[k]||'')}</span></li>`).join('')}</ul>`:`<p class="mut">Явных провалов нет${weak.length?`. Слабее всего: ${weak.map(s=>SK[s].n.toLowerCase()).join(', ')}`:''}.</p>`}${unseen.length&&unseen.length<SKL.length?`<p class="note" style="margin-top:10px">Мало раздач по темам: ${unseen.map(s=>SK[s].n.toLowerCase()).join(', ')}. Они будут попадаться чаще.</p>`:''}</div>`;
 const title=diag?'Добро пожаловать':d>=g?'Цель на сегодня выполнена':d?'Продолжим?':'Время тренировки';
-const sub=diag?`${SKL.length} тем, адаптация под твои ошибки`:d>=g?'Можно ещё серию или работу над ошибками':`Осталось ${g-d} раздач до цели дня`;
+const nw=(n,a,b,c)=>{const m=n%10,h=n%100;return m===1&&h!==11?a:m>=2&&m<=4&&(h<12||h>14)?b:c;};const sub=diag?`${SKL.length} тем, адаптация под твои ошибки`:d>=g?`Цель дня: ${g} раздач — выполнено. Можно ещё серию или работу над ошибками`:`Цель дня — ${g} раздач. Осталось ${g-d} ${nw(g-d,'раздача','раздачи','раздач')}`;
 app.innerHTML=`<div class="wrap"><div class="top"><div class="logo">${LOGO}<span>Покер-тренажёр</span></div><div class="tstat"><span class="pill" title="Дней подряд">${IC.fire}${S.streak||0}</span><span class="pill" title="Опыт">${IC.star}${S.xp}</span></div></div>
 <button class="fmt" data-a="fmt" aria-expanded="${fmtOpen}">${IC.ed}<span>Формат: <b>${fmtLine()}</b></span><span class="mut">${fmtOpen?'Готово':'Изменить'}</span></button>
 ${fmtOpen?`<div class="fpanel"><div class="fl"><span>Стол</span>${seg('max',S.set.max,[[6,'6-max'],[8,'8-max']])}</div><div class="fl"><span>Скорость</span>${seg('sp',S.set.sp,[['hyper','Гипер'],['turbo','Турбо'],['classic','Классика']])}</div><div class="fl"><span>Тип</span>${seg('tt',S.set.tt,[['regular','Обычный'],['pko','Баунти']])}</div><p class="note">От формата зависят стеки в раздачах и какие темы попадаются чаще.</p></div>`:''}
-<section class="herocard"><div class="hc-top"><div class="ring">${ringSVG(d/g,'#22c55e')}<b class="num">${d}<small>из ${g}</small></b></div><div><h1>${title}</h1><p>${sub}</p></div></div>
+<section class="herocard"><div class="hc-top"><div class="ring">${ringSVG(d/g,'#22c55e')}<b class="num">${d}<small>из ${g}<br>раздач</small></b></div><div><h1>${title}</h1><p>${sub}</p></div></div>
 <div class="kp"><div><b>${acc}%</b><span>точность</span></div><div><b>${mast}/${SKL.length}</b><span>тем освоено</span></div><div><b>${S.mis.length}</b><span>ошибок в повторе</span></div></div>
 <div class="stack"><button class="btn pri" data-a="start">${diag?`Начать диагностику`:`Новая серия · ${S.set.len} раздач`}</button>${S.mis.length?`<button class="btn sec" data-a="review">Работа над ошибками${due?`<span class="bdg">${due} к повтору</span>`:''}</button>`:''}</div></section>
 <div style="margin-top:12px">${focus}</div>
