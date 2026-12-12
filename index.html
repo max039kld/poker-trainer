@@ -2,184 +2,224 @@
 <html lang="ru">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0a0d12">
 <title>Покер-тренажёр</title>
-<meta name="claude:search" content="Адаптивный тренажёр по техасскому холдему для турниров 6-max и 8-max в форматах гипер, турбо и классика. Раздачи показаны на картинке стола, игрок выбирает действие, а тренажёр разбирает ошибки, повторяет слабые места и ведёт статистику по темам. Похож на Duolingo, только для покера: олл-ин или пас, коллы олл-инов, защита блайндов, игра на флопе и ривере, пузырь.">
+<meta name="claude:search" content="Адаптивный тренажёр по техасскому холдему для турниров 6-max и 8-max в форматах гипер, турбо и классика, обычных и баунти. Раздачи показаны на столе с историей действий, игрок выбирает действие, а тренажёр разбирает ошибки, считает их цену в бб, повторяет их по интервалам и подстраивает задачи под слабые места.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Russo+One&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
 <style>
-:root,:root[data-theme=light],:root[data-theme=dark]{color-scheme:dark;--bg:#07120d;--card:#0f2219;--card2:#132a1f;--ink:#eef5f0;--mut:#9fb6a9;--line:#22412f;--chip:#183427;--felt:#0f6a40;--felt2:#0a4a2c;--acc:#d8344a;--gold:#e9b949;--gold2:#c8922a;--ok:#2fb36a;--bad:#e5485c;--warn:#e0a32a;--tf:'Russo One',Manrope,system-ui,sans-serif}
-*{box-sizing:border-box;min-width:0}
-body{margin:0;background:radial-gradient(120% 70% at 50% -10%,#14482f 0%,#0a2418 45%,var(--bg) 80%) fixed,var(--bg);color:var(--ink);font:16px/1.55 Manrope,system-ui,sans-serif;overflow-x:clip;min-height:100vh}
-button,select,textarea{font:inherit;color:inherit}
-button{cursor:pointer;border:0;background:none}
-button:focus-visible,select:focus-visible,textarea:focus-visible,summary:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
-h1,h2,h3{margin:0;line-height:1.1;font-weight:400;font-family:var(--tf);letter-spacing:.2px}
+:root,:root[data-theme=light],:root[data-theme=dark]{color-scheme:dark;
+--bg:#0a0d12;--s1:#11161d;--s2:#161d26;--s3:#1d2631;--bd:rgba(255,255,255,.07);--bd2:rgba(255,255,255,.12);
+--ink:#eef2f6;--mut:#8d99a8;--mut2:#5f6b7a;
+--grn:#22c55e;--grn2:#16a34a;--gold:#f5c451;--red:#ef4444;--amb:#f59e0b;--blu:#3b82f6;--vio:#8b5cf6;
+--ok:#22c55e;--fine:#f59e0b;--bad:#ef4444;
+--r:18px;--sh:0 1px 0 rgba(255,255,255,.04) inset,0 10px 30px rgba(0,0,0,.35)}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:15.5px/1.55 Inter,system-ui,-apple-system,sans-serif;font-feature-settings:"cv11","ss01";overflow-x:clip;min-height:100vh;min-height:100dvh}
+body::before{content:'';position:fixed;inset:-20% -10% auto;height:70vh;background:radial-gradient(50% 60% at 50% 0%,rgba(34,197,94,.13),transparent 70%);pointer-events:none;z-index:0}
+#app,#nav{position:relative;z-index:1}
+button,select,textarea,input{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none;padding:0}
+:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+h1,h2,h3{margin:0;line-height:1.15;font-weight:800;letter-spacing:-.02em}
 p{margin:0}
-.wrap{max-width:760px;margin:0 auto;padding:0 16px}
-.mut{color:var(--mut)}
+.wrap{max-width:720px;margin:0 auto;padding:0 16px}
+.mut{color:var(--mut)}.num{font-variant-numeric:tabular-nums}
 .scroll{overflow-x:auto}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+/* базовые блоки */
+.card{background:var(--s1);border:1px solid var(--bd);border-radius:var(--r);padding:16px;box-shadow:var(--sh)}
+.card h2{font-size:17px;margin-bottom:8px}
+.stack{display:grid;gap:10px}
+.sec-h{font-size:13px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--mut);margin:26px 2px 10px}
+.note{font-size:13.5px;color:var(--mut)}
+.btn{display:flex;align-items:center;justify-content:center;gap:8px;min-height:52px;padding:10px 18px;border-radius:14px;font-weight:700;width:100%;font-size:16px;transition:transform .08s,filter .15s,background .15s}
+.btn:active{transform:scale(.985)}
+.btn.pri{background:linear-gradient(180deg,#2bd468,#17a54b);color:#04210f;box-shadow:0 1px 0 rgba(255,255,255,.35) inset,0 8px 24px rgba(34,197,94,.28)}
+.btn.pri:hover{filter:brightness(1.06)}
+.btn.sec{background:var(--s2);border:1px solid var(--bd2);color:var(--ink)}
+.btn.sec:hover{background:var(--s3)}
+.btn.ghost{background:transparent;border:1px solid var(--bd2);color:var(--ink)}
+.btn.red{background:var(--red);color:#fff}
+.btn .bdg{background:rgba(0,0,0,.25);border-radius:20px;padding:1px 9px;font-size:13px}
+.btn.sec .bdg{background:var(--red);color:#fff}
+.row{display:flex;flex-wrap:wrap;gap:8px}.row .btn{width:auto;flex:1 1 150px}
+.pill{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;font-weight:600;padding:4px 10px;border-radius:30px;background:var(--s2);border:1px solid var(--bd);color:var(--ink);white-space:nowrap}
+.pill.red{background:rgba(239,68,68,.14);border-color:rgba(239,68,68,.35);color:#fca5a5}
+.pill.gold{background:rgba(245,196,81,.13);border-color:rgba(245,196,81,.35);color:#fcd77b}
+.pill.grn{background:rgba(34,197,94,.12);border-color:rgba(34,197,94,.3);color:#86efac}
+.pill.blu{background:rgba(59,130,246,.13);border-color:rgba(59,130,246,.35);color:#93c5fd}
+.seg{display:flex;background:var(--s2);border:1px solid var(--bd);border-radius:12px;padding:3px;gap:3px}
+.seg button{flex:1;min-height:38px;padding:4px 10px;border-radius:9px;color:var(--mut);font-size:14px;font-weight:600;white-space:nowrap}
+.seg button.on{background:var(--s3);color:var(--ink);box-shadow:0 1px 0 rgba(255,255,255,.06) inset,0 2px 8px rgba(0,0,0,.3)}
+.fl{display:grid;gap:6px}.fl>span{font-size:13px;color:var(--mut);font-weight:600}
+
+/* шапка главной */
+.top{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:16px 0 6px}
+.logo{display:flex;align-items:center;gap:10px;font-weight:800;font-size:18px;letter-spacing:-.02em}
+.logo svg{width:34px;height:34px}
+.tstat{display:flex;gap:6px}
+.tstat .pill{font-size:13.5px;padding:6px 11px}
+.fmt{display:flex;align-items:center;gap:8px;width:100%;margin:8px 0 14px;padding:10px 14px;border-radius:14px;background:var(--s1);border:1px solid var(--bd);text-align:left}
+.fmt b{font-weight:700}.fmt .mut{font-size:13px;margin-left:auto}
+.fmt svg{width:18px;height:18px;flex:none;color:var(--mut)}
+.fpanel{display:grid;gap:12px;margin:-6px 0 14px;padding:14px;border-radius:16px;background:var(--s1);border:1px solid var(--bd)}
+.herocard{position:relative;overflow:hidden;border-radius:22px;padding:18px;background:radial-gradient(120% 120% at 100% 0%,rgba(34,197,94,.22),transparent 55%),linear-gradient(180deg,#152019,#10161c);border:1px solid rgba(34,197,94,.22);box-shadow:var(--sh)}
+.hc-top{display:flex;align-items:center;gap:16px;margin-bottom:16px}
+.ring{width:84px;height:84px;flex:none;position:relative}
+.ring svg{width:100%;height:100%;transform:rotate(-90deg)}
+.ring b{position:absolute;inset:0;display:grid;place-items:center;font-size:20px;font-weight:800;line-height:1}
+.ring b small{display:block;font-size:11px;font-weight:600;color:var(--mut);margin-top:2px;text-align:center}
+.hc-top h1{font-size:22px;margin-bottom:4px}
+.hc-top p{color:var(--mut);font-size:14px}
+.kp{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:14px}
+.kp div{background:rgba(0,0,0,.22);border:1px solid var(--bd);border-radius:12px;padding:8px 10px}
+.kp b{display:block;font-size:18px;font-weight:800;font-variant-numeric:tabular-nums}
+.kp span{font-size:12px;color:var(--mut)}
+
+/* темы */
+.focus ul{margin:6px 0 0;padding-left:18px}.focus li{margin:6px 0}
+.skills{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:8px}
+.sk{display:grid;grid-template-columns:42px minmax(0,1fr) auto;gap:12px;align-items:center;width:100%;text-align:left;background:var(--s1);border:1px solid var(--bd);border-radius:16px;padding:12px 14px;transition:background .15s,border-color .15s}
+.sk:hover{background:var(--s2);border-color:var(--bd2)}
+.sk .ic{width:42px;height:42px;border-radius:12px;display:grid;place-items:center;font-size:19px;font-weight:800}
+.ic.g1{background:rgba(34,197,94,.14);color:#4ade80}.ic.g2{background:rgba(239,68,68,.14);color:#f87171}.ic.g3{background:rgba(59,130,246,.14);color:#60a5fa}.ic.g4{background:rgba(245,196,81,.14);color:#fcd34d}.ic.g5{background:rgba(139,92,246,.16);color:#a78bfa}
+.sk h3{font-size:15px;font-weight:700;letter-spacing:-.01em}
+.sk .meta{display:block;font-size:12.5px;color:var(--mut);margin-top:1px}
+.lv{display:flex;gap:3px;margin-top:6px}.lv i{flex:1;max-width:26px;height:4px;border-radius:3px;background:var(--s3)}.lv i.f{background:var(--grn)}
+.sk .go{color:var(--mut2);font-size:22px}
+
+/* навигация */
+#nav{position:sticky;bottom:0;background:rgba(10,13,18,.86);backdrop-filter:saturate(1.4) blur(14px);-webkit-backdrop-filter:saturate(1.4) blur(14px);border-top:1px solid var(--bd);display:grid;grid-template-columns:repeat(4,1fr);padding-bottom:env(safe-area-inset-bottom);margin-top:28px}
+#nav[hidden]{display:none}
+#nav button{min-height:60px;font-size:11.5px;font-weight:600;color:var(--mut2);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px}
+#nav svg{width:22px;height:22px}
+#nav button.on{color:var(--ink)}#nav button.on svg{color:var(--grn)}
+
+/* экран раздачи */
+.qtop{display:flex;align-items:center;gap:10px;padding-top:12px;padding-bottom:8px}
+.ib{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;color:var(--mut);background:var(--s1);border:1px solid var(--bd);flex:none}
+.ib svg{width:18px;height:18px}.ib:hover{color:var(--ink)}
+.prog{flex:1;display:flex;gap:3px;height:8px}
+.prog i{flex:1;border-radius:4px;background:var(--s3);transition:background .25s}
+.prog i.d{background:var(--grn)}.prog i.x{background:var(--red)}.prog i.y{background:var(--amb)}.prog i.c{background:var(--ink)}
+.cnt{font-size:13px;color:var(--mut);font-variant-numeric:tabular-nums;min-width:38px;text-align:right}
+.tags{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 10px}
+.tblwrap{position:relative;border-radius:22px;background:radial-gradient(90% 80% at 50% 45%,#121a20,#0b0f14);border:1px solid var(--bd);padding:4px;box-shadow:var(--sh);overflow:hidden}
+.tbl{width:100%;display:block;margin:0 auto;max-width:600px}
+.tbl text{font-family:Inter,system-ui,sans-serif}
+.line{display:grid;gap:6px;margin:10px 0 0;padding:10px 12px;border-radius:14px;background:var(--s1);border:1px solid var(--bd)}
+.line div{display:grid;grid-template-columns:66px minmax(0,1fr);gap:8px;align-items:baseline;font-size:13.5px}
+.line b{font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--mut);font-weight:700}
+.line span{color:#cfd7e0}.line em{font-style:normal;color:var(--ink);font-weight:700}
+.sit{font-size:16.5px;line-height:1.5;margin:12px 2px 14px;font-weight:500}
+.sit b{font-weight:700}
+.opts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,140px),1fr));gap:8px;margin-bottom:14px}
+.opt{position:relative;min-height:56px;border-radius:14px;font-weight:700;padding:8px 12px;font-size:15.5px;color:#fff;border:1px solid transparent;transition:transform .08s,filter .15s,opacity .2s;box-shadow:0 1px 0 rgba(255,255,255,.12) inset,0 4px 14px rgba(0,0,0,.3)}
+.opt:hover:not(:disabled){filter:brightness(1.1)}
+.opt:active:not(:disabled){transform:scale(.98)}
+.opt.a0{background:linear-gradient(180deg,#3a4350,#2a313b)}
+.opt.a1{background:linear-gradient(180deg,#2b6fd6,#1f56ab)}
+.opt.a2{background:linear-gradient(180deg,#1fb85a,#158a42)}
+.opt.a3{background:linear-gradient(180deg,#e2413f,#b32a2a)}
+.opt.pct{background:var(--s2);border-color:var(--bd2);font-size:17px}
+.opt .hk{position:absolute;top:6px;left:8px;font-size:10px;font-weight:700;opacity:.5}
+@media (hover:none){.opt .hk{display:none}}
+.opt:disabled{cursor:default;opacity:.35;filter:saturate(.4)}
+.opt.right,.opt.fine,.opt.wrong{opacity:1;filter:none}
+.opt.right{box-shadow:0 0 0 3px var(--ok),0 4px 14px rgba(0,0,0,.3)}
+.opt.fine{box-shadow:0 0 0 3px var(--fine),0 4px 14px rgba(0,0,0,.3)}
+.opt.wrong{box-shadow:0 0 0 3px var(--bad),0 4px 14px rgba(0,0,0,.3)}
+.opt .mk{position:absolute;top:-8px;right:-6px;width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font-size:13px;color:#fff}
+.fbk{border-radius:18px;padding:16px;margin-bottom:14px;background:var(--s1);border:1px solid var(--bd);position:relative;overflow:hidden;animation:up .25s ease-out}
+.fbk::before{content:'';position:absolute;inset:0 auto 0 0;width:4px}
+.fbk.ok::before{background:var(--ok)}.fbk.fine::before{background:var(--fine)}.fbk.bad::before{background:var(--bad)}
+.fbh{display:flex;align-items:center;gap:10px;margin-bottom:8px}
+.fbh i{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-weight:800;color:#fff;flex:none}
+.fbk.ok .fbh i{background:var(--ok)}.fbk.fine .fbh i{background:var(--fine)}.fbk.bad .fbh i{background:var(--bad)}
+.fbh h3{font-size:19px}
+.fbk.ok h3{color:#4ade80}.fbk.fine h3{color:#fbbf24}.fbk.bad h3{color:#f87171}
+.fbk p{margin:7px 0;color:#d5dce4}.fbk p b{color:var(--ink)}
+.ans{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 8px}
+.loss{display:inline-flex;font-weight:700;color:#fca5a5}
+@keyframes up{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.eqb{margin:12px 0 2px;display:grid;gap:8px}
+.eqb div{display:grid;grid-template-columns:minmax(0,150px) minmax(0,1fr) 42px;gap:10px;align-items:center;font-size:13px;color:var(--mut)}
+.eqb span.b{height:8px;border-radius:6px;background:var(--s3);overflow:hidden}.eqb span.b i{display:block;height:100%;border-radius:6px}
+.eqb div>b{color:var(--ink);text-align:right;font-variant-numeric:tabular-nums}
+.mc{display:inline-flex;align-items:center;justify-content:center;min-width:26px;height:30px;padding:0 4px;background:linear-gradient(180deg,#fff,#eef1f5);color:#111827;border-radius:5px;font-weight:800;font-size:13.5px;margin-right:2px;box-shadow:0 1px 3px rgba(0,0,0,.45);letter-spacing:-.5px}
+.mc.h{color:#dc2626}.mc.d{color:#dc2626}.d4 .mc.d{color:#2563eb}.d4 .mc.c{color:#15803d}
+.numrow{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,140px);gap:10px;align-items:center;margin-bottom:6px}
+.numrow input{min-height:56px;border-radius:14px;border:1px solid var(--bd2);background:var(--s1);color:var(--ink);font-size:24px;font-weight:800;padding:0 14px;width:100%}
+.numrow span{font-size:20px;font-weight:700;color:var(--mut)}
+.err{color:#f87171;font-size:14px;min-height:20px;margin:0 0 10px}
+.tmr{display:flex;align-items:center;gap:10px;margin:0 0 10px}.tmbar{flex:1;height:6px;border-radius:6px;background:var(--s3);overflow:hidden}.tmbar i{display:block;height:100%;width:100%;background:var(--gold);transition:background .2s}#tmt{font-size:13px;font-variant-numeric:tabular-nums;color:var(--mut);min-width:34px;text-align:right}
+.nextbar{position:sticky;bottom:0;padding:10px 0 calc(12px + env(safe-area-inset-bottom));background:linear-gradient(180deg,transparent,var(--bg) 35%)}
+
+/* итоги */
+.resh{text-align:center;padding:26px 0 8px}
+.resh .ring{width:132px;height:132px;margin:0 auto 14px}
+.resh .ring b{font-size:34px}
+.resh h1{font-size:26px;margin-bottom:6px}
+.resh p{color:var(--mut)}
+.ri{background:var(--s1);border:1px solid var(--bd);border-radius:16px;margin-bottom:8px;overflow:hidden}
+.ri summary{display:flex;align-items:center;gap:10px;padding:10px 12px;cursor:pointer;list-style:none;min-height:56px}
+.ri summary::-webkit-details-marker{display:none}
+.ri .no{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font-size:12px;font-weight:800;flex:none;color:#fff}
+.ri.ok .no{background:var(--ok)}.ri.fine .no{background:var(--fine)}.ri.bad .no{background:var(--bad)}
+.ri .rt{flex:1;font-weight:600;font-size:14.5px}
+.ri .vd{font-size:12.5px;color:var(--mut)}
+.rb{padding:0 12px 14px;display:grid;gap:8px}.rb p{color:#d5dce4}
+.lst{margin:0;padding-left:18px}.lst li{margin:7px 0}
+
+/* статистика */
+.k4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+@media(max-width:520px){.k4{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.k4 div{background:var(--s1);border:1px solid var(--bd);border-radius:14px;padding:12px}
+.k4 b{display:block;font-size:24px;font-weight:800;font-variant-numeric:tabular-nums}.k4 span{font-size:12.5px;color:var(--mut)}
+.bars{display:grid;gap:12px}
+.bar{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:5px 10px;font-size:14px}
+.bar .t{height:6px;border-radius:6px;background:var(--s3);overflow:hidden;grid-column:1/-1}.bar .t i{display:block;height:100%;border-radius:6px}
+.bar .n{font-size:12.5px;color:var(--mut);font-variant-numeric:tabular-nums}
+.chart{width:100%;display:block}.chart text{font-size:12px;fill:var(--mut);font-family:Inter,system-ui,sans-serif}
+.ph{padding:18px 0 4px}.ph h1{font-size:28px;margin-bottom:4px}.ph p{color:var(--mut)}
+
+/* учебник */
+.ctl{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));gap:8px;margin:4px 0 12px}
+.sl{display:grid;gap:4px;font-size:12.5px;color:var(--mut);font-weight:600}.sl select{width:100%}
+select{min-height:44px;border-radius:12px;border:1px solid var(--bd2);background:var(--s2);padding:0 12px;font-size:15px;color:var(--ink)}
+.grid{display:grid;grid-template-columns:repeat(13,minmax(30px,1fr));gap:2px;min-width:430px}
+.gc{aspect-ratio:1;display:flex;align-items:center;justify-content:center;font-size:11.5px;border-radius:5px;background:var(--s2);color:var(--mut2);font-weight:700;letter-spacing:-.3px}
+.gc.in{background:#1fa456;color:#fff}.gc.bd{background:#d99a1e;color:#fff}
+.legend{display:flex;flex-wrap:wrap;gap:12px;font-size:13px;margin:12px 0 8px;color:var(--mut)}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;vertical-align:-1px;margin-right:5px}
+.phase{display:grid;grid-template-columns:90px minmax(0,1fr);gap:12px;padding:11px 0;border-bottom:1px solid var(--bd);font-size:14.5px}
+.phase:last-of-type{border-bottom:0}.phase b{color:var(--grn);font-weight:800}
+.lesson{background:var(--s1);border:1px solid var(--bd);border-radius:16px;margin-bottom:8px}
+.lesson summary{padding:14px 16px;font-weight:700;cursor:pointer;min-height:52px;list-style:none;display:flex;align-items:center;gap:10px}
+.lesson summary::-webkit-details-marker{display:none}.lesson summary::after{content:'+';margin-left:auto;color:var(--mut);font-size:20px;font-weight:500}.lesson[open] summary::after{content:'−'}
+.lesson .lb{padding:0 16px 16px;display:grid;gap:10px;color:#d5dce4}
+table.t{border-collapse:collapse;width:100%;font-size:14.5px}
+table.t td,table.t th{padding:9px 6px;border-bottom:1px solid var(--bd);text-align:left}
+table.t th{font-weight:600;color:var(--mut);font-size:12.5px}
+textarea{width:100%;min-height:110px;border-radius:12px;border:1px solid var(--bd2);background:var(--s2);color:var(--ink);padding:10px;font-size:13px}
+.setrow{display:grid;gap:8px;padding:12px 0;border-bottom:1px solid var(--bd)}.setrow:last-child{border-bottom:0;padding-bottom:0}.setrow:first-of-type{padding-top:0}
+.setrow h3{font-size:15px;font-weight:700}
+.sync{display:flex;gap:8px;align-items:flex-start;font-size:13.5px;color:var(--mut)}
+.sync i{width:8px;height:8px;border-radius:50%;background:var(--amb);margin-top:6px;flex:none}.sync.on i{background:var(--grn)}
 </style>
 </head>
 <body>
-<style>
-.btn{display:flex;align-items:center;justify-content:center;gap:8px;min-height:50px;padding:10px 18px;border-radius:14px;font-weight:600;width:100%;font-size:17px}
-.btn.pri{background:linear-gradient(180deg,#f4cf6a,#d9a234);color:#2a1a00;box-shadow:0 2px 0 #8a5d12,0 6px 18px rgba(233,185,73,.25)}
-.btn.pri:active{transform:translateY(1px);box-shadow:0 1px 0 #8a5d12}
-.btn.ghost{background:rgba(0,0,0,.25);color:#f6e6b8;border:1px solid rgba(233,185,73,.55)}
-.btn.sec{background:var(--card2);border:1px solid var(--line);color:var(--ink)}
-.btn.sec:hover{border-color:var(--gold2)}
-.btn.red{background:var(--acc);color:#fff}
-.band{position:relative;color:#fff;padding:18px 0 24px;background:radial-gradient(90% 120% at 50% 0%,#17804f 0%,#0e5c38 55%,#0a4429 100%);border-bottom:3px solid var(--gold2);box-shadow:inset 0 -14px 30px rgba(0,0,0,.35)}
-.band::after{content:'';position:absolute;inset:auto 0 -9px;height:6px;background:repeating-linear-gradient(90deg,#3a2414 0 14px,#2b1a0e 14px 28px);opacity:.9}
-.htop{display:flex;align-items:center;justify-content:space-between;gap:12px}
-.hero-art{width:118px;height:84px;flex:none}
-.band h1{font-size:36px;margin:10px 0 14px;color:#fff;text-shadow:0 2px 0 rgba(0,0,0,.35)}
-.seg{display:inline-flex;background:rgba(0,0,0,.22);border-radius:12px;padding:3px;gap:2px;margin:0 6px 6px 0}
-.seg button{min-height:38px;padding:4px 12px;border-radius:9px;color:#d9eee3;font-size:15px}
-.seg button.on{background:linear-gradient(180deg,#f4cf6a,#d9a234);color:#2a1a00;font-weight:700}
-.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-bottom:12px}
-.kpis div{background:rgba(0,0,0,.28);border:1px solid rgba(233,185,73,.22);border-radius:12px;padding:8px 10px}
-.kpis b{display:block;font-size:22px;line-height:1.2;font-family:var(--tf);font-weight:400;color:#f6e3a6}
-.kpis span{font-size:13px;color:#cfe6da}
-@media(max-width:480px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
-.goal{height:8px;border-radius:9px;background:rgba(0,0,0,.25);margin:0 0 16px;overflow:hidden}
-.goal i{display:block;height:100%;background:var(--gold);border-radius:9px}
-.stack{display:grid;gap:10px}
-.card{background:linear-gradient(180deg,var(--card2),var(--card));border:1px solid var(--line);border-radius:16px;padding:14px 16px;box-shadow:0 8px 24px rgba(0,0,0,.25)}
-.sec-h{font-size:20px;margin:26px 0 10px;color:#f6e3a6}
-.skills{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:10px}
-.sk{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:12px;align-items:center;background:linear-gradient(180deg,var(--card2),var(--card));border:1px solid var(--line);border-radius:16px;padding:12px 14px;box-shadow:0 4px 14px rgba(0,0,0,.2)}
-.sk .ic{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;font-size:20px;background:radial-gradient(circle,#f8f2e2 0 52%,transparent 53%),repeating-conic-gradient(var(--acc) 0 30deg,#f8f2e2 30deg 45deg);color:#1a1a1a;box-shadow:0 2px 6px rgba(0,0,0,.4)}
-.sk .ic.red{color:var(--acc)}
-.sk .ic.l0{filter:grayscale(.85) brightness(.75)}
-.sk h3{font-size:16px;font-weight:600}
-.sk .meta{font-size:13px;color:var(--mut)}
-.dots{display:flex;gap:3px;margin-top:4px}
-.dots i{width:16px;height:5px;border-radius:3px;background:var(--line)}
-.dots i.f{background:var(--gold)}
-.sk{text-align:left;width:100%;color:var(--ink)}.sk:hover{border-color:var(--gold2)}.sk .meta{display:block}.sk .go{font-size:28px;color:var(--mut);padding:0 4px}
-.focus{border-left:0;background:var(--card)}
-.focus li{margin:6px 0}
-.focus ul{margin:6px 0 0;padding-left:20px}
-</style>
 <main id="app" aria-live="polite"></main>
-<style>
-.qtop{display:flex;align-items:center;gap:12px;padding-top:14px;padding-bottom:6px}
-.qtop .x{width:44px;height:44px;border-radius:12px;font-size:20px;color:var(--mut)}
-.qtop .snd{font-size:22px;color:var(--gold)}
-.prog{flex:1;height:12px;background:var(--chip);border-radius:9px;overflow:hidden}
-.prog i{display:block;height:100%;background:linear-gradient(90deg,#d9a234,#f4cf6a);border-radius:9px;transition:width .3s}
-.cnt{font-size:14px;color:var(--mut);font-variant-numeric:tabular-nums}
-.tags{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 8px}
-.tag{font-size:13px;padding:3px 10px;border-radius:20px;background:var(--chip);color:var(--ink);border:1px solid var(--line)}
-.tag.red{background:var(--acc);color:#fff}
-.tag.gold{background:var(--gold);color:#2b1d00}
-.tblwrap{background:radial-gradient(80% 90% at 50% 40%,#123526,#0a1b13);border:1px solid var(--line);border-radius:20px;padding:6px 4px;box-shadow:inset 0 0 40px rgba(0,0,0,.5)}
-.tbl{width:100%;max-width:560px;display:block;margin:0 auto}
-.tbl text{text-anchor:middle;font-family:Manrope,system-ui,sans-serif}
-.rail{fill:url(#railg);stroke:#c8922a;stroke-width:1.2}.felt{fill:url(#feltg);stroke:rgba(255,255,255,.12);stroke-width:1}
-.seat rect{fill:#0b1913;stroke:#2c4a3a;stroke-width:1}
-.seat.me rect{fill:#1a2a17;stroke:var(--gold);stroke-width:2.2}
-.seat.fold{opacity:.45}
-.sp{font-size:11.5px;fill:#9fb6a9;font-weight:600}.ss{font-size:13px;font-weight:800;fill:#f6e3a6}
-.pot{font-size:13px;fill:#f6e3a6;font-weight:800}
-.bet{font-size:12.5px;fill:#fff;font-weight:600}
-.bet.l{text-anchor:start!important}
-.chipc{fill:#c8243a;stroke:#fff;stroke-width:1.6;stroke-dasharray:2.4 1.6}
-.dbtn{fill:#fff;stroke:#333}.dtx{font-size:11px;font-weight:700;fill:#222}
-.cd rect{fill:#fbfaf5;stroke:#cfc9b8}.cd text{font-weight:800;text-anchor:start!important}.cd .bs{text-anchor:middle!important}
-.rd{fill:#c8102e}.bk{fill:#111418}
-.sit{font-size:17px;margin:12px 0 14px;line-height:1.45}
-.opts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));gap:10px;margin-bottom:14px}
-.opt{min-height:54px;border-radius:14px;background:linear-gradient(180deg,#173326,#0f2219);border:2px solid #2c4a3a;font-weight:700;padding:8px 12px;font-size:16px;color:var(--ink);box-shadow:0 3px 0 #06100b}
-.opt:hover:not(:disabled){border-color:var(--gold)}
-.opt:active:not(:disabled){transform:translateY(2px);box-shadow:0 1px 0 #06100b}
-.opt:disabled{cursor:default}
-.opt.right{border-color:var(--ok);background:color-mix(in srgb,var(--ok) 16%,var(--card))}
-.opt.fine{border-color:var(--warn);background:color-mix(in srgb,var(--warn) 14%,var(--card))}
-.opt.wrong{border-color:var(--bad);background:color-mix(in srgb,var(--bad) 14%,var(--card))}
-.fbk{border-radius:16px;padding:14px 16px;margin-bottom:18px;border:2px solid;background:var(--card)}
-.fbk.ok{border-color:var(--ok)}.fbk.fine{border-color:var(--warn)}.fbk.bad{border-color:var(--bad)}
-.fbk h3{font-size:20px;margin-bottom:6px}
-.fbk.ok h3{color:var(--ok)}.fbk.fine h3{color:var(--warn)}.fbk.bad h3{color:var(--bad)}
-.fbk p{margin:6px 0}
-.eqb{margin:10px 0 4px;display:grid;gap:6px}
-.eqb div{display:grid;grid-template-columns:120px minmax(0,1fr) 44px;gap:8px;align-items:center;font-size:14px}
-.eqb span.b{height:10px;border-radius:6px;background:var(--chip);overflow:hidden}
-.eqb span.b i{display:block;height:100%}
-.mc{display:inline-block;background:#fbfaf5;color:#111418;border:1px solid #cfc9b8;border-radius:5px;padding:1px 5px;font-weight:800;font-size:14px;margin-right:3px;box-shadow:0 1px 2px rgba(0,0,0,.4)}
-.mc.r{color:#c8102e}
-.numrow{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,140px);gap:10px;align-items:center;margin-bottom:6px}
-.numrow input{min-height:54px;border-radius:14px;border:2px solid #2c4a3a;background:#0b1913;color:#f6e3a6;font:400 22px var(--tf);padding:0 14px;width:100%}
-.numrow span{font-size:20px;font-weight:600}
-.loss{color:var(--bad);font-weight:600}
-.tmr{display:flex;align-items:center;gap:10px;margin:0 0 8px}.tmbar{flex:1;height:8px;border-radius:6px;background:var(--chip);overflow:hidden}.tmbar i{display:block;height:100%;width:100%;background:var(--gold)}#tmt{font-size:14px;font-variant-numeric:tabular-nums;color:var(--mut);min-width:36px;text-align:right}
-.err{color:var(--bad);font-size:14px;min-height:20px;margin:0 0 10px}
-</style>
-<style>
-.resb{text-align:center}
-.big{font-size:68px;font-family:var(--tf);line-height:1;color:#f6e3a6;text-shadow:0 3px 0 rgba(0,0,0,.35)}
-.ri{background:linear-gradient(180deg,var(--card2),var(--card));border:1px solid var(--line);border-radius:16px;margin-bottom:10px}
-.ri summary{display:flex;align-items:center;gap:10px;padding:12px 14px;cursor:pointer;list-style:none;min-height:52px}
-.ri summary::-webkit-details-marker{display:none}
-.ri .num{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font-size:13px;font-weight:600;flex:none;color:#fff}
-.ri.ok .num{background:var(--ok)}.ri.fine .num{background:var(--warn)}.ri.bad .num{background:var(--bad)}
-.ri .rt{flex:1;font-weight:500}
-.ri .vd{font-size:13px;color:var(--mut)}
-.rb{padding:0 14px 14px;display:grid;gap:8px}
-.lst{margin:0;padding-left:20px}.lst li{margin:6px 0}
-.bars{display:grid;gap:10px}
-.bar{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px}
-.bar .t{height:10px;border-radius:6px;background:var(--chip);overflow:hidden;grid-column:1/-1}
-.bar .t i{display:block;height:100%;border-radius:6px}
-.bar .n{font-size:13px;color:var(--mut)}
-.chart{width:100%;display:block}
-.chart text{font-size:12px;fill:var(--mut);font-family:Manrope,system-ui,sans-serif}
-.k4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
-@media(max-width:480px){.k4{grid-template-columns:repeat(2,minmax(0,1fr))}}
-.k4 div{background:linear-gradient(180deg,var(--card2),var(--card));border:1px solid var(--line);border-radius:14px;padding:10px 12px}
-.k4 b{display:block;font-size:24px;font-family:var(--tf);font-weight:400;color:#f6e3a6}.k4 span{font-size:13px;color:var(--mut)}
-</style>
-<style>
-.ctl{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));gap:8px;margin:8px 0 12px}
-.sl{display:grid;gap:2px;font-size:13px;color:var(--mut)}.sl select{width:100%}
-select{min-height:44px;border-radius:12px;border:1px solid var(--line);background:var(--card2);padding:0 12px;font-size:16px;color:var(--ink)}
-.grid{display:grid;grid-template-columns:repeat(13,minmax(32px,1fr));gap:2px;min-width:440px}
-.gc{aspect-ratio:1;display:flex;align-items:center;justify-content:center;font-size:12px;border-radius:4px;background:var(--chip);color:var(--mut);font-weight:500}
-.gc.in{background:#1f9a59;color:#fff}.gc.bd{background:var(--warn);color:#fff}
-.legend{display:flex;flex-wrap:wrap;gap:12px;font-size:14px;margin:10px 0}
-.legend i{display:inline-block;width:14px;height:14px;border-radius:3px;vertical-align:-2px;margin-right:5px}
-.phase{display:grid;grid-template-columns:96px minmax(0,1fr);gap:12px;padding:12px 0;border-bottom:1px solid var(--line)}
-.phase b{font-size:17px;color:var(--gold);font-family:var(--tf);font-weight:400}
-.lesson{background:linear-gradient(180deg,var(--card2),var(--card));border:1px solid var(--line);border-radius:16px;margin-bottom:10px}
-.lesson summary{padding:14px 16px;font-weight:600;cursor:pointer;min-height:52px}
-.lesson .lb{padding:0 16px 16px;display:grid;gap:8px}
-table.t{border-collapse:collapse;width:100%;font-size:15px}
-table.t td,table.t th{padding:8px 6px;border-bottom:1px solid var(--line);text-align:left}
-table.t th{font-weight:600;color:var(--mut);font-size:13px}
-.row{display:flex;flex-wrap:wrap;gap:8px}
-.row .btn{width:auto;flex:1 1 140px}
-.opt-row{display:flex;flex-wrap:wrap;gap:6px}
-.opt-row button{min-height:44px;padding:0 14px;border-radius:12px;background:var(--chip);font-weight:500}
-.opt-row button.on{background:linear-gradient(180deg,#f4cf6a,#d9a234);color:#2a1a00;font-weight:700}
-textarea{width:100%;min-height:110px;border-radius:12px;border:1px solid var(--line);background:var(--card2);color:var(--ink);padding:10px;font-size:14px}
-.note{font-size:14px;color:var(--mut)}
-</style>
 <nav id="nav" aria-label="Разделы">
-<style>
-#nav{position:sticky;bottom:0;background:rgba(7,18,13,.94);backdrop-filter:blur(8px);border-top:1px solid #2c4a3a;display:grid;grid-template-columns:repeat(4,1fr);padding-bottom:env(safe-area-inset-bottom);margin-top:28px}
-#nav[hidden]{display:none}
-#nav button{min-height:58px;font-size:14px;font-weight:500;color:var(--mut);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
-#nav button b{font-size:20px;line-height:1}
-#nav button.on{color:var(--gold)}
-#nav button.on b{text-shadow:0 0 12px rgba(233,185,73,.5)}
-</style>
-<button data-a="nav" data-v="home"><b>♠</b>Тренировка</button>
-<button data-a="nav" data-v="stats"><b>♦</b>Статистика</button>
-<button data-a="nav" data-v="learn"><b>♣</b>Учебник</button>
-<button data-a="nav" data-v="set"><b>♥</b>Настройки</button>
+<button data-a="nav" data-v="home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"><rect x="3.5" y="5" width="11" height="15" rx="2.2" transform="rotate(-8 9 12.5)"/><rect x="9.5" y="4" width="11" height="15" rx="2.2" transform="rotate(8 15 11.5)" fill="var(--bg)"/><path d="M15 9.5c-1.6 1.4-2.4 2.3-2.4 3.2 0 .8.6 1.3 1.3 1.3.5 0 .9-.3 1.1-.6.2.3.6.6 1.1.6.7 0 1.3-.5 1.3-1.3 0-.9-.8-1.8-2.4-3.2z" fill="currentColor" stroke="none"/></svg>Тренировка</button>
+<button data-a="nav" data-v="stats"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Статистика</button>
+<button data-a="nav" data-v="learn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"><path d="M4 5.5C4 4.7 4.7 4 5.5 4H11v16H5.5c-.8 0-1.5-.7-1.5-1.5zM20 5.5c0-.8-.7-1.5-1.5-1.5H13v16h5.5c.8 0 1.5-.7 1.5-1.5z"/></svg>Учебник</button>
+<button data-a="nav" data-v="set"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>Настройки</button>
 </nav>
 <script>
 {
@@ -195,7 +235,6 @@ const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()
 const wpick=(l,w)=>{let t=w.reduce((a,b)=>a+b,0);if(t<=0)return pick(l);let x=Math.random()*t;for(let i=0;i<l.length;i++){x-=w[i];if(x<=0)return l[i];}return l[l.length-1];};
 const ymd=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 const today=()=>ymd(new Date());
-
 /* ---------- руки и диапазоны ---------- */
 const HANDS=[];
 for(let i=12;i>=0;i--)for(let j=i;j>=0;j--){if(i===j)HANDS.push(R[i]+R[j]);else HANDS.push(R[i]+R[j]+'s',R[i]+R[j]+'o');}
@@ -375,7 +414,7 @@ gut:bi===0?'Гатшот против маленькой ставки — кол
 G.flop=ctx=>{const N=S.set.max,g=ctx.split(':')[1],cats={strong:['monster'],pair:['overpair','tpgk','tpwk','mid','low','pairdraw'],draw:['fd','oesd','combo','gut'],air:['over','air']}[g],d=dealPost(3,[pick(cats)],55)||dealPost(3,cats,55);if(!d)return null;
 const bi=ri(0,2),P0=r1(2.2*2+.5+N*.125),bet=r1(P0*[.33,.5,.75][bi]),hs=ri(20,60),need=bet/(P0+2*bet)*100,a=flopRule(d.c.cat,bi);
 const seats=mkSeats(N,'BB',hs);seats.forEach(x=>{x.b=0;if(x.p!=='BB'&&x.p!=='BTN')x.f=true;});const v=seats.find(x=>x.p==='BTN');v.b=bet;seats[N-1].s=hs-2.2;v.s=r1(v.s-2.2-bet);
-return Qm({sk:'flop',ctx,seats,hero:'BB',hs,hand:d.hand,board:d.board,pot:P0,...a,cat:d.c.cat,text:`Ты защитил BB против рейза с кнопки. Ты чекнул, соперник ставит ${fm(bet)} бб (${FR[bi]}).`,
+return Qm({sk:'flop',ctx,seats,hero:'BB',hs,hand:d.hand,board:d.board,pot:P0,...a,cat:d.c.cat,line:[['Префлоп','<em>BTN</em> рейз 2,2 · <em>ты</em> колл'],['Флоп',`<em>ты</em> чек · <em>BTN</em> ставка ${fm(bet)}`]],text:`Ты защитил BB против рейза с кнопки. Ты чекнул, соперник ставит ${fm(bet)} бб (${FR[bi]}).`,
 opts:[op('fold'),op('call',`Колл ${fm(bet)} бб`),op('raise',`Рейз до ${fm(bet*3)} бб`)],nums:d.c.outs?{eq:d.c.outs*2,need:r1(need),eqL:'Шанс собрать на тёрне'}:null,
 ex:[`У тебя ${hdesc(d.c)}.`,`Цена колла: нужно ${pc(need)}% шансов, чтобы колл окупался сразу.`,d.c.outs?`${d.c.outs} аутов — примерно ${d.c.outs*2}% собрать руку на тёрне и около ${d.c.outs*4}% к риверу.`:'',flopWhy(d.c.cat,bi)]});};
 const RIVMAX={overpair:2,tpgk:2,tpwk:1,mid:0,low:-1,ahigh:-1,air:-2};
@@ -384,7 +423,7 @@ G.river=ctx=>{const N=S.set.max,g=ctx.split(':')[1],cats={strong:['monster'],pai
 const bi=g==='strong'?ri(1,4):g==='weak'?ri(0,2):ri(0,4),P=ri(10,22),bet=r1(P*[.33,.5,.75,1,1.5][bi]),hs=ri(25,60),sc=scary(d.board),a=riverRule(d.c.cat,bi,!!sc),need=bet/(P+2*bet)*100;
 const seats=mkSeats(N,'BB',hs);seats.forEach(x=>{x.b=0;if(x.p!=='BB'&&x.p!=='BTN')x.f=true;});const v=seats.find(x=>x.p==='BTN');v.b=bet;seats[N-1].s=r1(hs-P/2);v.s=r1(Math.max(bet,v.s-P/2-bet));
 const why=d.c.cat==='monster'?'Две пары и сильнее на ривере — не пасуй: колл, а против небольшой ставки можно и рейз.':'На малых лимитах крупные ставки на ривере чаще всего означают сильную руку: люди мало блефуют на больших суммах. Чем больше ставка, тем сильнее должна быть рука для колла. Топ-пара — колл до ставки 3/4 банка, слабые пары — только против маленьких ставок.';
-return Qm({sk:'river',ctx,seats,hero:'BB',hs,hand:d.hand,board:d.board,pot:P,...a,cat:d.c.cat,text:`Ривер, банк ${P} бб. Ты в BB против кнопки, ты чекнул, соперник ставит ${fm(bet)} бб (${FR[bi]}).`,
+return Qm({sk:'river',ctx,seats,hero:'BB',hs,hand:d.hand,board:d.board,pot:P,...a,cat:d.c.cat,line:[['Префлоп','<em>BTN</em> рейз 2,2 · <em>ты</em> колл'],['Флоп, тёрн',`ставки и коллы, банк вырос до ${P} бб`],['Ривер',`<em>ты</em> чек · <em>BTN</em> ставка ${fm(bet)}`]],text:`Ривер, банк ${P} бб. Ты в BB против кнопки, ты чекнул, соперник ставит ${fm(bet)} бб (${FR[bi]}).`,
 opts:[op('fold'),op('call',`Колл ${fm(bet)} бб`),op('raise',`Рейз до ${fm(bet*2.8)} бб`)],nums:{need:r1(need)},
 ex:[`У тебя ${hdesc(d.c)}.`,`Для колла нужно выигрывать хотя бы ${pc(need)}% раз.`,sc?`Доска опасная (${sc==='flush'?'три карты одной масти — возможен флеш':'четыре карты подряд — возможен стрит'}), поэтому пасуем чаще обычного.`:'',why]});};
 const ALLC=['monster','overpair','tpgk','tpwk','mid','low','pairdraw','combo','fd','oesd','gut','over','air'];
@@ -393,19 +432,19 @@ if(!wet){if(cat==='monster')return{cor:['b33'],ok:['check','b75']};return{cor:['
 if(strong)return{cor:['b75'],ok:['b33']};if(draw)return{cor:['b75'],ok:['check']};if(cat==='gut'||cat==='over')return{cor:['check'],ok:['b33']};return{cor:['check'],ok:[]};}
 G.cbet=ctx=>{const N=S.set.max,wet=ctx==='cbet:wet',d=dealPost(3,ALLC,48,b=>texture(b)===(wet?'wet':'dry'));if(!d)return null;const P0=r1(2.2*2+.5+N*.125),hs=ri(25,80),a=cbetRule(d.c.cat,wet);
 const seats=mkSeats(N,'BTN',hs);seats.forEach(x=>{x.b=0;if(x.p!=='BB'&&x.p!=='BTN')x.f=true;});
-return Qm({sk:'cbet',ctx,seats,hero:'BTN',hs,hand:d.hand,board:d.board,pot:P0,...a,cat:d.c.cat,text:`Ты открылся рейзом с кнопки, BB заколлировал. На флопе он чекнул тебе. Банк ${fm(P0)} бб.`,
+return Qm({sk:'cbet',ctx,seats,hero:'BTN',hs,hand:d.hand,board:d.board,pot:P0,...a,cat:d.c.cat,line:[['Префлоп','<em>ты</em> рейз 2,2 · <em>BB</em> колл'],['Флоп','<em>BB</em> чек · твой ход']],text:`Ты открылся рейзом с кнопки, BB заколлировал. На флопе он чекнул тебе. Банк ${fm(P0)} бб.`,
 opts:[op('check'),op('b33',`Ставка 1/3 (${fm(P0/3)} бб)`),op('b75',`Ставка 3/4 (${fm(P0*.75)} бб)`)],
 ex:[`Доска ${wet?'мокрая: на ней много дро на флеш и стрит':'сухая: старшая карта сверху, дро почти нет'}. У тебя ${hdesc(d.c)}.`,wet?'На мокрой доске с сильными руками и сильными дро ставь крупно (3/4), чтобы дро платили дорого. Со средними и пустыми руками — чек: маленькая ставка не выбьет дро, а крупный блеф без дро слишком дорог.':'На сухой доске соперник редко что-то поймал. Маленькая ставка 1/3 работает почти со всеми руками: дёшево и часто забирает банк. Со средними руками чек тоже нормален.']});};
 function multiRule(cat){if(['monster','overpair','tpgk'].includes(cat))return{cor:['b75'],ok:['b33']};if(cat==='tpwk'||cat==='pairdraw')return{cor:['check'],ok:['b33','b75']};if(cat==='combo')return{cor:['b75'],ok:['check']};if(cat==='fd'||cat==='oesd')return{cor:['check'],ok:['b75']};return{cor:['check'],ok:[]};}
 G.multi=ctx=>{const N=S.set.max,g=ctx.split(':')[1],cats={value:['monster','overpair','tpgk','tpwk'],draw:['fd','oesd','combo','combo','gut','pairdraw'],air:['over','air','mid','low']}[g],d=dealPost(3,[pick(cats)],50)||dealPost(3,cats,50);if(!d)return null;
 const P0=r1(2.2*4+N*.125),hs=ri(25,70),a=multiRule(d.c.cat),c=d.c.cat;const seats=mkSeats(N,'BTN',hs);seats.forEach(x=>{x.b=0;if(!['CO','BTN','SB','BB'].includes(x.p))x.f=true;});
 const why=['monster','overpair','tpgk'].includes(c)?'Против нескольких соперников ставь крупно только с сильной рукой — кто-то обязательно заплатит.':c==='tpwk'?'Топ-пара со слабым кикером против троих — средняя рука. Лучше чек и не раздувать банк.':['fd','oesd','gut','pairdraw'].includes(c)?'С дро против троих чаще чек: блеф редко проходит, а бесплатная карта ценна.':c==='combo'?'Комбо-дро сильное даже против троих — можно ставить крупно.':'Против троих блеф почти не проходит: шанс, что все трое сбросят, очень мал. Чек.';
-return Qm({sk:'multi',ctx,seats,hero:'BTN',hs,hand:d.hand,board:d.board,pot:P0,...a,cat:c,text:`В банке 4 игрока (CO, SB, BB и ты). Все чекнули до тебя на флопе. Банк ${fm(P0)} бб.`,
+return Qm({sk:'multi',ctx,seats,hero:'BTN',hs,hand:d.hand,board:d.board,pot:P0,...a,cat:c,line:[['Префлоп','<em>CO</em> рейз 2,2 · <em>ты</em> колл · <em>SB</em> колл · <em>BB</em> колл'],['Флоп','<em>SB</em> чек · <em>BB</em> чек · <em>CO</em> чек · твой ход']],text:`В банке 4 игрока (CO, SB, BB и ты). Все чекнули до тебя на флопе. Банк ${fm(P0)} бб.`,
 opts:[op('check'),op('b33',`Ставка 1/3 (${fm(P0/3)} бб)`),op('b75',`Ставка 3/4 (${fm(P0*.75)} бб)`)],ex:[`У тебя ${hdesc(d.c)}.`,why]});};
 G.odds=ctx=>{const N=S.set.max,ai=ctx==='odds:allin',nb=ai?3:4,tc0=0,tc=pick(['fd','fd','oesd','oesd','combo','gut']),d=dealPost(nb,[tc],70,b=>new Set(b.map(c=>c>>2)).size===b.length&&scary(b)!=='flush');if(!d)return null;
 const P=ai?ri(6,14):ri(8,20),bi=d.c.cat==='gut'?ri(0,1):ri(0,3),bet=ai?r1(P*(d.c.cat==='gut'?rnd(.3,.8):rnd(.6,2))):r1(P*[.33,.5,.75,1][bi]),o=d.c.outs,eq=ai?(1-(1-o/47)*(1-o/46))*100:o/46*100,imp=ai?0:3,need=bet/(P+2*bet)*100,inR=eq+imp>=need,bd=Math.abs(eq+imp-need)<=2.5,hs=ri(Math.ceil(bet)+5,60);
 const seats=mkSeats(N,'BB',hs);seats.forEach(x=>{x.b=0;if(x.p!=='BB'&&x.p!=='BTN')x.f=true;});const v=seats.find(x=>x.p==='BTN');v.b=bet;if(ai){v.ai=true;v.s=bet;}
-const evo=(eq+imp-need)/100*(P+2*bet);return Qm({ev:{call:r1(evo),fold:0},sk:'odds',ctx,seats,hero:'BB',hs,hand:d.hand,board:d.board,pot:P,...ra(inR,bd,'call'),cat:d.c.cat,nums:{eq:r1(eq),need:r1(need),eqL:ai?'Шанс собрать к риверу':'Шанс собрать на ривере'},
+const evo=(eq+imp-need)/100*(P+2*bet);return Qm({ev:{call:r1(evo),fold:0},sk:'odds',ctx,seats,hero:'BB',hs,hand:d.hand,board:d.board,pot:P,...ra(inR,bd,'call'),cat:d.c.cat,line:ai?[['Префлоп','<em>BTN</em> рейз · <em>ты</em> колл'],['Флоп',`<em>ты</em> чек · <em>BTN</em> олл-ин ${fm(bet)}`]]:[['Префлоп','<em>BTN</em> рейз · <em>ты</em> колл'],['Флоп','ставка и колл'],['Тёрн',`<em>ты</em> чек · <em>BTN</em> ставка ${fm(bet)}`]],nums:{eq:r1(eq),need:r1(need),eqL:ai?'Шанс собрать к риверу':'Шанс собрать на ривере'},
 text:`${ai?'Флоп':'Тёрн'}, банк ${P} бб. Соперник ставит ${fm(bet)} бб${ai?' — это олл-ин':''}.`,opts:[op('fold'),op('call',`Колл ${fm(bet)} бб`)],
 ex:[`У тебя ${hdesc(d.c)}.`,`${ai?'Впереди две карты: ауты × 4':'Впереди одна карта: ауты × 2'} ≈ ${o*(ai?4:2)}%. Точно — ${pc(eq)}%.`,`Для колла нужно ${pc(need)}%${ai?'':' (плюс около 3% за то, что при попадании ты выиграешь ещё ставку на ривере)'}.`,VLINE(inR,'Шансов хватает — колл.','Шансов не хватает — пас.',bd),`Колл в среднем даёт ${sgn(evo)} бб по сравнению с пасом.`]});};
 
@@ -439,36 +478,57 @@ else if(Math.min(...a)>Math.max(...b))t='Две старшие карты про
 else if(Math.min(...b)>Math.max(...a))t='Две младшие карты против двух старших — примерно 35–40 на 60–65.';
 else t='Карты вперемешку — обычно около 55 на 45 в пользу того, у кого старшая карта.';
 if((h[0]&3)===(h[1]&3)||(v[0]&3)===(v[1]&3))t+=' Одномастность добавляет руке около 2–3%.';return t;}
-G.equity=ctx=>{const N=S.set.max,g=ctx.split(':')[1];let hand,vh=null,board=[],val,ex=[],text,vp='BTN';const hp='BB';
+G.equity=ctx=>{const N=S.set.max,g=ctx.split(':')[1];let hand,vh=null,board=[],val,ex=[],text,vp='BTN',rsv=0;const hp='BB';
 if(g==='pre'){for(let t=0;t<40;t++){const d=fullDeck();hand=[d[0],d[1]];vh=[d[2],d[3]];if(PP[kOf(hand[0],hand[1])]<=55&&PP[kOf(vh[0],vh[1])]<=45)break;}val=equity(hand,[vh],[],6000);
-text=`Олл-ин до флопа. У тебя ${hand.map(cs).join(' ')}, у соперника ${vh.map(cs).join(' ')}. Сколько у тебя шансов на победу?`;ex=[muNote(hand,vh)];}
+text=`Олл-ин и колл до флопа, карты открыты — как в клиенте после олл-ина. Какой у тебя шанс выиграть, пока не вышел флоп?`;ex=[muNote(hand,vh)];}
 else if(g==='flop'){for(let t=0;t<80;t++){const d=fullDeck();hand=[d[0],d[1]];vh=[d[2],d[3]];board=d.slice(4,7);val=exactEq(hand,vh,board);if(val>=12&&val<=88)break;}
 const cur=ev(hand.concat(board))>ev(vh.concat(board));let outs=0;if(!cur){const used=new Set([...hand,...vh,...board]);for(let c=0;c<52;c++){if(used.has(c))continue;if(ev(hand.concat(board,[c]))>ev(vh.concat(board,[c])))outs++;}}
-text=`Олл-ин на флопе ${bstr(board)}. У тебя ${hand.map(cs).join(' ')}, у соперника ${vh.map(cs).join(' ')}. Сколько у тебя шансов?`;
+text=`Олл-ин и колл на флопе, карты открыты. Впереди ещё тёрн и ривер. Какой у тебя шанс выиграть?`;
 ex=[cur?'Сейчас ты впереди. Посчитай ауты соперника, умножь на 4 — это его шанс, остальное твоё.':`Сейчас ты позади. Карт, которые выводят тебя вперёд уже на тёрне: ${outs}. Ауты × 4 ≈ ${Math.min(99,outs*4)}% (правило немного завышает, когда аутов больше 9).`,'Впереди ещё две карты, поэтому считаем через «× 4».'];}
-else if(g==='range'){const sv=ri(5,15);vp=pick(['CO','BTN','SB']);const X=pushPct(behind(vp,N),sv),k=pickNear(PA,pick([X*.5,X+15,60]),15,100);hand=deal(k);val=equity(hand,rangeC(X),[],5000);
-text=`${vp} идёт в олл-ин на ${sv} бб — с такой позиции и стеком обычно с ${pc(X)}% лучших рук. У тебя ${hand.map(cs).join(' ')}. Сколько у тебя шансов против его рук?`;
+else if(g==='range'){const sv=ri(5,15);rsv=sv;vp=pick(['CO','BTN','SB']);const X=pushPct(behind(vp,N),sv),k=pickNear(PA,pick([X*.5,X+15,60]),15,100);hand=deal(k);val=equity(hand,rangeC(X),[],5000);
+text=`${vp} идёт в олл-ин на ${sv} бб — с такой позиции и стеком обычно с ${pc(X)}% лучших рук. Его карт ты не видишь. Сколько у тебя шансов против этого набора рук?`;
 ex=[`Против одной руки шансы сильно прыгают, а против набора рук усредняются: ${kn(k)} против топ-${pc(X)}% выигрывает примерно ${pc(val)}%.`,'Чем шире олл-ин соперника, тем больше шансов у средних рук: туз с любой картой против широкого олл-ина часто около 50% и выше.'];}
 else{const ai=Math.random()<.5,d=dealPost(ai?3:4,[pick(['fd','fd','oesd','combo','gut'])],80,b=>new Set(b.map(c=>c>>2)).size===b.length&&scary(b)!=='flush');if(!d)return null;hand=d.hand;board=d.board;const o=d.c.outs;val=ai?(1-(1-o/47)*(1-o/46))*100:o/46*100;
-text=`${ai?'Флоп':'Тёрн'} ${bstr(board)}, у тебя ${hand.map(cs).join(' ')}. Какой шанс собрать руку ${ai?'к риверу (впереди две карты)':'на ривере (одна карта)'}?`;ex=[`У тебя ${hdesc(d.c)}.`,`${ai?'Ауты × 4':'Ауты × 2'} ≈ ${o*(ai?4:2)}%.`];}
-const seats=mkSeats(N,hp,ri(20,50));seats.forEach(x=>{x.b=0;if(x.p!==hp&&x.p!==vp)x.f=true;});if(g==='draw')seats.find(x=>x.p===vp).f=true;else seats.find(x=>x.p===vp).ai=true;
+text=`${ai?'Флоп':'Тёрн'}: у тебя ${hdesc(d.c).split(' — ')[0]}. Какой шанс собрать руку ${ai?'к риверу (впереди две карты)':'на ривере (одна карта)'}?`;ex=[`У тебя ${hdesc(d.c)}.`,`${ai?'Ауты × 4':'Ауты × 2'} ≈ ${o*(ai?4:2)}%.`];}
+const seats=mkSeats(N,hp,ri(20,50));seats.forEach(x=>{x.b=0;if(x.p!==hp&&x.p!==vp)x.f=true;});if(g==='draw')seats.find(x=>x.p===vp).f=true;else seats.find(x=>x.p===vp).ai=true;if(rsv){const v=seats.find(x=>x.p===vp);v.b=rsv;v.s=rsv;}
 const num=Math.random()<.4,eo=eqOpts(val);
-return Qm({sk:'equity',ctx,seats,hero:hp,vp,vh,hs:30,hand,board,pot:board.length?ri(8,20):pot0(N)+1.5,kind:num?'num':'pick',val:r1(val),opts:num?[]:eo.opts,cor:num?[]:eo.cor,ok:num?[]:eo.ok,text,ex:[`Точно: ${pc(val)}%.`,...ex]});};
+const line=g==='pre'?[['Префлоп',`<em>${vp}</em> олл-ин · <em>ты</em> колл · карты открыты`]]:g==='flop'?[['Префлоп',`<em>${vp}</em> рейз · <em>ты</em> колл`],['Флоп',`олл-ин и колл · карты открыты`]]:g==='range'?[['Префлоп',`<em>${vp}</em> олл-ин · твой ход`]]:null;
+return Qm({sk:'equity',ctx,seats,hero:hp,vp,vh,shown:!!vh,line,hs:30,hand,board,pot:board.length?ri(8,20):pot0(N)+1.5,kind:num?'num':'pick',val:r1(val),opts:num?[]:eo.opts,cor:num?[]:eo.cor,ok:num?[]:eo.ok,text,ex:[`Точно: ${pc(val)}%.`,...ex]});};
 
 G.pko=ctx=>{const N=S.set.max,g=ctx.split(':')[1],vp=pick(['HJ','CO','BTN','SB']),sv=ri(5,16),hs=g==='cover'?ri(Math.max(4,sv-7),sv-1):ri(sv+3,40),bv=g==='big'?ri(10,22):ri(3,9),X=Math.min(100,pushPct(behind(vp,N),sv)),bonus=g==='cover'?0:bv;
 const q=callSpot('pko',ctx,vp,sv,hs,X,0,`Баунти-турнир. ${vp} поставил олл-ин на ${fm(sv)} бб, награда за его выбивание — примерно ${bv} бб.`,N,bonus);
-q.text=`Баунти-турнир. ${vp} поставил олл-ин на ${fm(sv)} бб. Награда за его выбивание ≈ ${bv} бб. Ты в BB, у тебя ${hs} бб.`;
+q.text=`Баунти-турнир. ${vp} поставил олл-ин на ${fm(sv)} бб. Награда за его выбивание ≈ ${bv} бб. Ты в BB, у тебя ${hs} бб.`;{const v=q.seats.find(x=>x.p===vp);if(v)v.bt=bv;q.pkoTag=true;}
 if(g==='cover')q.ex.splice(1,1,`У него больше фишек, чем у тебя: выбить его ты не можешь, значит, баунти не получишь. Считаем как обычный колл, без бонуса.`);
 q.ex.push('Баунти засчитывается только если ты покрываешь соперника: при выигрыше он вылетает. Тогда награда добавляется к банку, и для колла нужно меньше шансов.');return q;};
+
+/* твой рейз — и олл-ин в ответ */
+G.v3=ctx=>{const N=S.set.max,P=POS[N],g=ctx.split(':')[1];let hp,vp;
+if(g==='early'){hp=posByGrp(N,'early');vp=pick(P.slice(P.indexOf(hp)+1));}
+else if(g==='late'){hp=pick(['CO','BTN']);vp=pick(P.slice(P.indexOf(hp)+1));}
+else{hp='SB';vp='BB';}
+const n=behind(hp,N),hs=ri(16,35),sv=ri(9,45),eff=Math.min(hs,sv),open=hp==='SB'?2.5:2.2,A=N*.125,
+dead=(hp!=='SB'&&vp!=='SB'?.5:0)+(hp!=='BB'&&vp!=='BB'?1:0),pot=2*eff+A+dead,call=r1(eff-open),need=call/pot*100,
+nv=behind(hp,N),X=Math.max(5,Math.min(70,(nv>=5?7:nv===4?9:nv===3?12:nv===2?16:24)+(25-eff)*.6)),rng=rangeC(X),
+lim=hp==='SB'?45:openPct(n);let best=null;const want=Math.random()<.5;
+for(let t=0;t<14;t++){const k=pickNear(PP,lim*rnd(.2,1),lim,lim),h=deal(k),e=equity(h,rng,[],1200),d=Math.abs(e-need);if((e>=need)===want&&d<12){best=[k,h];break;}if(!best||d<best[2])best=[k,h,d];}
+const k=best[0],hand=best[1],eq=equity(hand,rng,[],3000),inR=eq>=need,bd=Math.abs(eq-need)<=2.5,evc=(eq-need)/100*pot;
+const seats=mkSeats(N,hp,hs),hi_=P.indexOf(hp),vi=P.indexOf(vp);seats.forEach((x,i)=>{if(i!==hi_&&i!==vi)x.f=true;});
+const me=seats[hi_],v=seats[vi];me.b=open;v.s=sv;v.b=sv;v.ai=true;
+const between=P.slice(hi_+1,vi).filter(p=>p!==vp);
+const line=[['Префлоп',`${hi_>0?P.slice(0,hi_).join(', ')+' пас · ':''}<em>ты</em> рейз ${fm(open)}${between.length?' · '+between.join(', ')+' пас':''} · <em>${vp}</em> олл-ин ${fm(sv)}${P.slice(vi+1).length?' · остальные пас':''}`]];
+return Qm({sk:'v3',ctx,seats,hero:hp,hs,hand,key:k,pot:A+dead,line,...ra(inR,bd,'call'),ev:{call:r1(evc),fold:0},nums:{eq:r1(eq),need:r1(need)},
+text:`Ты открылся рейзом до ${fm(open)} бб с ${hp}, у тебя ${hs} бб. ${vp} отвечает олл-ином на ${fm(sv)} бб, остальные сбросили.`,
+opts:[op('fold'),op('call',`Колл ${fm(call)} бб`)],
+ex:[`${vp} против рейза с ${hp} идёт в олл-ин поверх примерно с ${pc(X)}% рук: чем позднее твоя позиция, тем шире он отвечает.`,`Твои шансы против этих рук: ${pc(eq)}%. Доплатить ${fm(call)} бб, чтобы разыграть банк ${fm(pot)} бб, — нужно ${pc(need)}%.`,`Твои ${fm(open)} бб уже в банке: это не повод коллировать всё подряд, но цена колла от этого ниже.`,VLINE(inR,'Шансов хватает — колл.','Шансов не хватает — пас.',bd),`Колл в среднем даёт ${sgn(evc)} бб по сравнению с пасом.`]});};
 /* ---------- темы ---------- */
 const SK={open:{n:'Открытие рейзом',s:'Первым в банк, стек 20+ бб',i:'♠'},vsopen:{n:'Ответ на рейз',s:'3-бет, колл или пас',i:'♠'},bb:{n:'Защита большого блайнда',s:'Против рейза в твой BB',i:'♠'},
-push:{n:'Олл-ин первым',s:'Стек до 15 бб',i:'♦'},sb:{n:'Малый блайнд',s:'Когда все сбросили до SB',i:'♦'},call:{n:'Колл олл-ина',s:'Шансы против диапазона',i:'♦'},reshove:{n:'Олл-ин поверх рейза',s:'Стек 10–25 бб',i:'♦'},
+push:{n:'Олл-ин первым',s:'Стек до 15 бб',i:'♦'},sb:{n:'Малый блайнд',s:'Когда все сбросили до SB',i:'♦'},call:{n:'Колл олл-ина',s:'Шансы против диапазона',i:'♦'},reshove:{n:'Олл-ин поверх рейза',s:'Стек 10–25 бб',i:'♦'},v3:{n:'Олл-ин на твой рейз',s:'Колл или пас после своего открытия',i:'♦'},
 cbet:{n:'Продолжение ставкой',s:'Сухие и мокрые доски',i:'♣'},flop:{n:'Ставка против тебя на флопе',s:'Колл, пас или рейз',i:'♣'},multi:{n:'Мультивей',s:'Трое и больше в банке',i:'♣'},odds:{n:'Дро и шансы банка',s:'Ауты и цена колла',i:'♣'},river:{n:'Колл на ривере',s:'Ловить блеф или пас',i:'♣'},
 bubble:{n:'Пузырь',s:'Когда рисковать на пузыре',i:'♥'},hu:{n:'Хедз-ап',s:'Один на один в финале',i:'♥'},pko:{n:'Баунти-турниры',s:'Коллы ради награды за голову',i:'♥'},equity:{n:'Сколько процентов?',s:'Оцени свои шансы на победу',i:'%'}};
 const SKL=Object.keys(SK);
-const GROUPS=[['Префлоп, глубокий стек',['open','vsopen','bb']],['Короткий стек',['push','sb','call','reshove']],['После флопа',['cbet','flop','multi','odds','river']],['Счёт шансов',['equity']],['Турнир',['bubble','pko','hu']]];
-const CTX={open:['open:early','open:mid','open:late','open:sb'],push:['push:early','push:mid','push:late','push:sb'],sb:['sb:short','sb:mid'],call:['call:vsEarly','call:vsLate','call:vsSB'],bb:['bb:vsEarly','bb:vsLate','bb:vsSB'],vsopen:['vs:early','vs:late','vs:sb'],reshove:['re:vsEarly','re:vsLate'],bubble:['bub:call','bub:big','bub:mid'],flop:['flop:strong','flop:pair','flop:draw','flop:air'],river:['riv:strong','riv:pair','riv:weak'],cbet:['cbet:dry','cbet:wet'],multi:['multi:value','multi:draw','multi:air'],odds:['odds:turn','odds:allin'],pko:['pko:call','pko:big','pko:cover'],hu:['hu:sbpush','hu:bbcall','hu:open','hu:bbdef'],equity:['eq:pre','eq:flop','eq:range','eq:draw']};
-const CTXN={'open:early':'открытие с ранних позиций','open:mid':'открытие с катоффа','open:late':'открытие с кнопки','open:sb':'открытие из SB','push:early':'олл-ин с ранних позиций','push:mid':'олл-ин с катоффа','push:late':'олл-ин с кнопки','push:sb':'олл-ин из SB','sb:short':'SB до 15 бб','sb:mid':'SB с 16–25 бб','call:vsEarly':'колл олл-ина из ранней позиции','call:vsLate':'колл олл-ина с поздних позиций','call:vsSB':'колл олл-ина из SB','bb:vsEarly':'защита BB против ранних позиций','bb:vsLate':'защита BB против кнопки и катоффа','bb:vsSB':'защита BB против SB','vs:early':'ответ на рейз из ранней позиции','vs:late':'ответ на рейз с катоффа','vs:sb':'SB против рейза с кнопки','re:vsEarly':'олл-ин поверх ранних рейзов','re:vsLate':'олл-ин поверх поздних рейзов','bub:call':'колл олл-ина на пузыре','bub:big':'большой стек на пузыре','bub:mid':'средний стек на пузыре','flop:strong':'очень сильная рука на флопе','flop:pair':'пары на флопе','flop:draw':'дро на флопе','flop:air':'пустые руки на флопе','riv:strong':'сильные руки на ривере','riv:pair':'топ-пара на ривере','riv:weak':'слабые руки на ривере','cbet:dry':'ставка на сухой доске','cbet:wet':'ставка на мокрой доске','multi:value':'сильные руки в мультивее','multi:draw':'дро в мультивее','multi:air':'блеф в мультивее','odds:turn':'дро на тёрне','odds:allin':'дро против олл-ина','pko:call':'баунти: колл, когда покрываешь','pko:big':'баунти: крупная награда','pko:cover':'баунти: соперник покрывает тебя','hu:sbpush':'хедз-ап: олл-ин с SB','hu:bbcall':'хедз-ап: колл олл-ина в BB','hu:open':'хедз-ап: рейз с SB','hu:bbdef':'хедз-ап: защита BB','eq:pre':'шансы до флопа, рука против руки','eq:flop':'шансы на флопе, рука против руки','eq:range':'шансы против диапазона олл-ина','eq:draw':'шанс собрать дро'};
+const GROUPS=[['Префлоп, глубокий стек',['open','vsopen','bb']],['Короткий стек',['push','sb','call','reshove','v3']],['После флопа',['cbet','flop','multi','odds','river']],['Счёт шансов',['equity']],['Турнир',['bubble','pko','hu']]];
+const CTX={open:['open:early','open:mid','open:late','open:sb'],push:['push:early','push:mid','push:late','push:sb'],sb:['sb:short','sb:mid'],call:['call:vsEarly','call:vsLate','call:vsSB'],bb:['bb:vsEarly','bb:vsLate','bb:vsSB'],vsopen:['vs:early','vs:late','vs:sb'],reshove:['re:vsEarly','re:vsLate'],bubble:['bub:call','bub:big','bub:mid'],flop:['flop:strong','flop:pair','flop:draw','flop:air'],river:['riv:strong','riv:pair','riv:weak'],cbet:['cbet:dry','cbet:wet'],multi:['multi:value','multi:draw','multi:air'],odds:['odds:turn','odds:allin'],pko:['pko:call','pko:big','pko:cover'],hu:['hu:sbpush','hu:bbcall','hu:open','hu:bbdef'],equity:['eq:pre','eq:flop','eq:range','eq:draw'],v3:['v3:early','v3:late','v3:sb']};
+const CTXN={'open:early':'открытие с ранних позиций','open:mid':'открытие с катоффа','open:late':'открытие с кнопки','open:sb':'открытие из SB','push:early':'олл-ин с ранних позиций','push:mid':'олл-ин с катоффа','push:late':'олл-ин с кнопки','push:sb':'олл-ин из SB','sb:short':'SB до 15 бб','sb:mid':'SB с 16–25 бб','call:vsEarly':'колл олл-ина из ранней позиции','call:vsLate':'колл олл-ина с поздних позиций','call:vsSB':'колл олл-ина из SB','bb:vsEarly':'защита BB против ранних позиций','bb:vsLate':'защита BB против кнопки и катоффа','bb:vsSB':'защита BB против SB','vs:early':'ответ на рейз из ранней позиции','vs:late':'ответ на рейз с катоффа','vs:sb':'SB против рейза с кнопки','re:vsEarly':'олл-ин поверх ранних рейзов','re:vsLate':'олл-ин поверх поздних рейзов','bub:call':'колл олл-ина на пузыре','bub:big':'большой стек на пузыре','bub:mid':'средний стек на пузыре','flop:strong':'очень сильная рука на флопе','flop:pair':'пары на флопе','flop:draw':'дро на флопе','flop:air':'пустые руки на флопе','riv:strong':'сильные руки на ривере','riv:pair':'топ-пара на ривере','riv:weak':'слабые руки на ривере','cbet:dry':'ставка на сухой доске','cbet:wet':'ставка на мокрой доске','multi:value':'сильные руки в мультивее','multi:draw':'дро в мультивее','multi:air':'блеф в мультивее','odds:turn':'дро на тёрне','odds:allin':'дро против олл-ина','pko:call':'баунти: колл, когда покрываешь','pko:big':'баунти: крупная награда','pko:cover':'баунти: соперник покрывает тебя','hu:sbpush':'хедз-ап: олл-ин с SB','hu:bbcall':'хедз-ап: колл олл-ина в BB','hu:open':'хедз-ап: рейз с SB','hu:bbdef':'хедз-ап: защита BB','eq:pre':'шансы до флопа, рука против руки','eq:flop':'шансы на флопе, рука против руки','eq:range':'шансы против диапазона олл-ина','eq:draw':'шанс собрать дро','v3:early':'олл-ин на твой ранний рейз','v3:late':'олл-ин на твой рейз с катоффа и кнопки','v3:sb':'BB отвечает олл-ином на твой рейз из SB'};
 const TIPS={'open:early':'С ранних позиций открывай рейзом только сильные руки: пары, тузы с хорошей второй картой, две картинки. Остальное — пас.','open:mid':'С катоффа открывай шире — около 30% рук.','open:late':'С кнопки открывай почти половину рук: после тебя только блайнды.','open:sb':'Из SB, когда все сбросили, рейзи широко, но никогда не доливай.',
 'push:early':'Меньше 15 бб и ты первый с ранней позиции? Олл-ин только с парами, A9+, KQ. Туз со слабой картой — пас.','push:mid':'С катоффа олл-ин шире: любая пара, большинство тузов, сильные короли.','push:late':'С кнопки олл-ин широко: после тебя только двое, и они часто сбрасывают.','push:sb':'Из SB против одного BB — олл-ин очень широко. Никогда не доливай «посмотреть».',
 'sb:short':'В SB до 15 бб: олл-ин или пас. Доливка — худший вариант.','sb:mid':'В SB с 16–25 бб: рейз примерно с 45% рук, остальное пас, без доливок.',
@@ -481,10 +541,10 @@ const TIPS={'open:early':'С ранних позиций открывай рей
 'riv:strong':'С двумя парами и сильнее на ривере не пасуй.','riv:pair':'Топ-пара на ривере: колл против обычных ставок, пас против ставки больше банка.','riv:weak':'Слабая пара или туз без пары на ривере: коллируй только маленькие ставки.',
 'cbet:dry':'На сухом флопе ставь маленькую ставку 1/3 почти со всеми руками.','cbet:wet':'На мокром флопе ставь крупно с сильными руками и дро, со средними и пустыми — чек.',
 'multi:value':'В мультивее ставь крупно только с сильной рукой.','multi:draw':'С дро в мультивее чаще чек: бесплатно смотришь карту.','multi:air':'Против троих не блефуй: кто-то почти всегда что-то поймал. Чек.',
-'odds:turn':'На тёрне считай: ауты × 2 и сравнивай с ценой колла.','odds:allin':'Олл-ин на флопе: ауты × 4. Флеш-дро ≈ 35%, комбо-дро ≈ 54%.','pko:call':'В баунти, когда покрываешь соперника, добавь награду к банку — коллы становятся шире.','pko:big':'Крупная награда за голову превращает многие пасы в коллы. Считай банк вместе с баунти.','pko:cover':'Если соперник покрывает тебя, баунти тебе не достанется — играй как в обычном турнире.','hu:sbpush':'Вдвоём олл-ин с SB очень широкий: при 10 бб — больше половины рук.','hu:bbcall':'В хедз-апе соперник идёт в олл-ин широко — коллируй шире, чем за полным столом.','hu:open':'Вдвоём с SB рейзи около 75% рук, пасуй только мусор.','hu:bbdef':'Против минрейза в хедз-апе защищай около 70% рук.','eq:pre':'Запомни базу: пара против двух старших ≈ 55/45, пара против пары ≈ 80/20, общая карта со слабым кикером ≈ 30%.','eq:flop':'На флопе считай ауты и умножай на 4.','eq:range':'Против широкого олл-ина средние руки сильнее, чем кажется: туз с любой картой часто около 50%.','eq:draw':'Флеш-дро: 9 аутов ≈ 35% к риверу и ≈ 20% на одну карту.'};
+'odds:turn':'На тёрне считай: ауты × 2 и сравнивай с ценой колла.','odds:allin':'Олл-ин на флопе: ауты × 4. Флеш-дро ≈ 35%, комбо-дро ≈ 54%.','pko:call':'В баунти, когда покрываешь соперника, добавь награду к банку — коллы становятся шире.','pko:big':'Крупная награда за голову превращает многие пасы в коллы. Считай банк вместе с баунти.','pko:cover':'Если соперник покрывает тебя, баунти тебе не достанется — играй как в обычном турнире.','hu:sbpush':'Вдвоём олл-ин с SB очень широкий: при 10 бб — больше половины рук.','hu:bbcall':'В хедз-апе соперник идёт в олл-ин широко — коллируй шире, чем за полным столом.','hu:open':'Вдвоём с SB рейзи около 75% рук, пасуй только мусор.','hu:bbdef':'Против минрейза в хедз-апе защищай около 70% рук.','eq:pre':'Запомни базу: пара против двух старших ≈ 55/45, пара против пары ≈ 80/20, общая карта со слабым кикером ≈ 30%.','eq:flop':'На флопе считай ауты и умножай на 4.','eq:range':'Против широкого олл-ина средние руки сильнее, чем кажется: туз с любой картой часто около 50%.','eq:draw':'Флеш-дро: 9 аутов ≈ 35% к риверу и ≈ 20% на одну карту.','v3:early':'На ранний рейз олл-ином отвечают узко. Коллируй сильными руками: пары от девяток, AQ+.','v3:late':'На рейз с кнопки олл-ин широкий — коллируй шире: средние пары, любые сильные тузы.','v3:sb':'BB против рейза из SB отвечает олл-ином очень широко — колл почти с любым тузом и парой.'};
 const ETN={slow:'Не успеваешь по времени',loose:'Слишком широко или агрессивно',tight:'Лишний пас',passive:'Слишком пассивно',size:'Не тот размер ставки',over:'Переоцениваешь шансы',under:'Недооцениваешь шансы'};
 const ETT={slow:'Ты не укладываешься во время. Решения на автомате появятся с практикой — начни с таймера помягче.',loose:'Ты чаще ошибаешься в сторону лишней игры: играешь руки, которые надо сбросить, или ставишь там, где лучше чек.',tight:'Ты чаще сбрасываешь выгодные руки. Доверяй цифрам: если рука в диапазоне или шансов хватает — играй.',passive:'Ты часто выбираешь колл или доливку там, где нужен олл-ин или рейз. На коротком стеке середины нет.',size:'Ты выбираешь правильное действие, но не тот размер. Сухая доска — маленькая ставка, мокрая — крупная.',over:'Ты считаешь свои шансы выше, чем они есть. Из-за этого легко заколлировать лишнее.',under:'Ты считаешь свои шансы ниже, чем они есть. Из-за этого можно сбросить выгодную руку.'};
-const BW={hyper:{open:1,vsopen:.6,bb:.8,push:1.6,sb:1.2,call:1.5,reshove:1.4,cbet:.7,flop:.8,multi:.7,odds:.7,river:.7,bubble:1.1,hu:1,equity:1},turbo:{open:1.2,vsopen:.9,bb:1,push:1.2,sb:1,call:1.2,reshove:1.1,cbet:.9,flop:1,multi:.8,odds:.8,river:.9,bubble:1,hu:.9,equity:1},classic:{open:1.4,vsopen:1.2,bb:1.2,push:.8,sb:.8,call:.9,reshove:.8,cbet:1.2,flop:1.3,multi:1,odds:1,river:1.2,bubble:.8,hu:.7,equity:1}};
+const BW={hyper:{open:1,vsopen:.6,bb:.8,push:1.6,sb:1.2,call:1.5,reshove:1.4,cbet:.7,flop:.8,multi:.7,odds:.7,river:.7,bubble:1.1,hu:1,equity:1,v3:1.4},turbo:{open:1.2,vsopen:.9,bb:1,push:1.2,sb:1,call:1.2,reshove:1.1,cbet:.9,flop:1,multi:.8,odds:.8,river:.9,bubble:1,hu:.9,equity:1,v3:1.2},classic:{open:1.4,vsopen:1.2,bb:1.2,push:.8,sb:.8,call:.9,reshove:.8,cbet:1.2,flop:1.3,multi:1,odds:1,river:1.2,bubble:.8,hu:.7,equity:1,v3:0.9}};
 const LESSON={open:['Первым в банк — только рейз или пас. Лимп отдаёт инициативу и пускает всех смотреть флоп дёшево.','Чем ближе к кнопке, тем шире: после тебя меньше игроков, которые могут проснуться с сильной рукой. 6-max: UTG ≈ 17%, HJ ≈ 22%, CO ≈ 30%, BTN ≈ 48%, SB ≈ 45%. В 8-max первые позиции ещё уже (12–14%).','Размер: 2–2,2 бб со всех позиций, из SB — 2,5–3 бб.'],
 vsopen:['Против чужого рейза у тебя три варианта: 3-бет (повторный рейз примерно в 3 раза), колл или пас.','Против ранних позиций 3-бет только с QQ+, AK. Колл — пары и сильные руки, если ты ходишь после соперника.','Маленькие пары можно коллировать с глубоким стеком (40+ бб) ради сета.','Из SB против кнопки — «3-бет или пас»: колл без позиции стоит денег.'],
 bb:['BB уже вложил 1 бб и закрывает действие, поэтому получает лучшую цену и защищается шире всех.','Против кнопки защищай около половины рук, против ранних позиций — около четверти.','С 25 бб и меньше повторный рейз делай сразу олл-ином.'],
@@ -500,12 +560,13 @@ river:['На ривере дро нет: ты либо бьёшь блеф со�
 bubble:['На пузыре вылет стоит всего приза, а удвоение даёт меньше. Поэтому для колла олл-ина нужно на 5–10% больше шансов, чем обычно.','Большой стек давит: открывает шире, остальные боятся.','Средний стек, когда за столом есть почти вылетевший игрок, — терпит и играет только сильные руки.'],
 pko:['В баунти-турнире за выбивание игрока ты получаешь награду. Это добавка к банку — но только если ты покрываешь соперника (у тебя больше фишек).','Перевод в бб: (сколько $ получишь за выбивание ÷ бай-ин в $) × стартовый стек ÷ большой блайнд. Пример: бай-ин $3, за голову получишь $0,75, старт 6000 фишек → 1500 фишек; при блайндах 300/600 это 2,5 бб. В прогрессивных баунти тебе сразу идёт половина награды — считай её.','Олл-ин первым почти не меняется, а коллы олл-инов против тех, кого ты покрываешь, становятся заметно шире. Против того, кто покрывает тебя, — обычные коллы.'],
 hu:['Вдвоём всё меняется: блайнды каждую раздачу, соперник один, поэтому играем намного шире.','С SB (он же кнопка): глубоко — рейз примерно с 75% рук, ещё ~15% можно доливать, пас — только мусор. До 15–18 бб — олл-ин или пас, при 10 бб это больше половины рук.','В BB против минрейза нужно всего 25% шансов: защищай около 70% рук. Против олл-ина соперника коллируй шире, чем за полным столом, — его олл-ин тоже широкий.'],
+v3:['Ты открылся, а сзади олл-ин. Это частая ситуация в турбо и гиперах при 15–35 бб.','Решают цифры: твои шансы против его олл-ина и цена колла. Твой рейз уже в банке, поэтому нужно чуть меньше шансов, чем при обычном колле олл-ина.','Чем раньше ты открылся, тем уже его олл-ин: против UTG-рейза сзади идут с сильными руками. На рейз с кнопки и из SB отвечают широко.','Не открывай с руками, которыми не готов играть против олл-ина, если у соперников сзади 10–25 бб: они часто отвечают олл-ином.'],
 equity:['Шансы на победу — основа любого колла. Их нужно чувствовать на глаз, без калькулятора.','База до флопа: пара против двух старших карт ≈ 55/45, пара против пары ≈ 80/20, две старшие против двух младших ≈ 62/38, общая карта со слабым кикером ≈ 30%.','После флопа: ауты × 4 на две карты, ауты × 2 на одну. Против диапазона (набора рук) шансы средних рук выше, чем против одной сильной руки.']};
 
 /* ---------- состояние ---------- */
 const LK='pokerTrainer.v1';
-const def=()=>({v:1,upd:0,set:{max:6,sp:'hyper',fb:'end',len:10,goal:30,tt:'regular',timer:0,snd:true},xp:0,streak:0,last:'',days:{},sk:{},ctx:{},err:{},mis:[],hist:[],tot:{n:0,c:0}});
-function fix(o){const d=def();o=o&&typeof o==='object'?o:{};for(const k in d)if(o[k]===undefined||o[k]===null)o[k]=d[k];o.set=Object.assign(d.set,o.set||{});if(!Array.isArray(o.mis))o.mis=[];if(!Array.isArray(o.hist))o.hist=[];return o;}
+const def=()=>({v:1,m2:1,upd:0,set:{max:6,sp:'hyper',fb:'now',len:10,goal:30,tt:'regular',timer:0,snd:true,deck:2},xp:0,streak:0,last:'',days:{},sk:{},ctx:{},err:{},mis:[],hist:[],tot:{n:0,c:0}});
+function fix(o){const d=def();o=o&&typeof o==='object'?o:{};for(const k in d)if(o[k]===undefined||o[k]===null)o[k]=d[k];o.set=Object.assign(d.set,o.set||{});if(!Array.isArray(o.mis))o.mis=[];if(!Array.isArray(o.hist))o.hist=[];if(!o.m2){o.set.fb='now';o.m2=1;}return o;}
 function load(){try{const t=localStorage.getItem(LK);if(t)return fix(JSON.parse(t));}catch(e){}return def();}
 let S=load(),sess=null,view='home',syncMsg='',pt=0;
 function save(){S.upd=Date.now();const ks=Object.keys(S.days).sort();if(ks.length>120)ks.slice(0,ks.length-120).forEach(k=>delete S.days[k]);if(S.hist.length>150)S.hist=S.hist.slice(-150);try{localStorage.setItem(LK,JSON.stringify(S));}catch(e){}clearTimeout(pt);pt=setTimeout(push,1200);}
@@ -538,23 +599,54 @@ if(q.rev){const m=S.mis.find(x=>x.id===q.rev);if(m){if(good){m.box++;if(m.box>3)
 else if(!good&&!q.retry){const sq=clone(q);delete sq.rev;delete sq.retry;S.mis.unshift({id:q.id,q:sq,box:1,due:Date.now()});S.mis=S.mis.slice(0,60);}
 const xp=good?(v==='ok'?10:8)+(q.rev?5:0):1;S.xp+=xp;const d=today();S.days[d]=(S.days[d]||0)+1;save();return{v,et,xp,loss};}
 
-/* ---------- отрисовка стола ---------- */
-function cardSVG(x,y,c,w,h){const red=(c&3)===1||(c&3)===2,cl=red?'rd':'bk',r=rname(c>>2),fr=w*(r==='10'?.42:.5),su=SG[c&3];return `<g class="cd"><rect x="${x+.8}" y="${y+1.6}" width="${w}" height="${h}" rx="${w*.14}" style="fill:rgba(0,0,0,.35);stroke:none"/><rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${w*.14}"/><text class="${cl}" style="font-size:${fr}px;letter-spacing:-1px" x="${x+w*.1}" y="${y+h*.36}">${r}</text><text class="${cl}" style="font-size:${w*.32}px" x="${x+w*.12}" y="${y+h*.6}">${su}</text><text class="${cl} bs" style="font-size:${w*.62}px" x="${x+w*.64}" y="${y+h*.92}">${su}</text></g>`;}
-function tableSVG(q){const N=q.N,P=POS[N],h=P.indexOf(q.hero),cx=180,cy=114,rx=146,ry=92;
-let s=`<svg class="tbl" viewBox="0 0 360 228" role="img" aria-label="Стол на ${N} игроков, ты на ${q.hero}"><defs><radialGradient id="feltg" cx="50%" cy="45%" r="60%"><stop offset="0" stop-color="#1a8a55"/><stop offset=".7" stop-color="#0f6440"/><stop offset="1" stop-color="#0a4a2e"/></radialGradient><linearGradient id="railg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4a2c18"/><stop offset="1" stop-color="#22130a"/></linearGradient></defs><ellipse cx="${cx}" cy="${cy}" rx="${rx-16}" ry="${ry-12}" class="rail"/><ellipse cx="${cx}" cy="${cy}" rx="${rx-23}" ry="${ry-19}" class="felt"/>`;
-let ps=q.pot;q.seats.forEach(x=>ps+=x.b);const nb=q.board.length,bw=nb*30-4;q.board.forEach((c,j)=>s+=cardSVG(cx-bw/2+j*30,cy-50,c,26,36));
-s+=`<text class="pot" x="${cx}" y="${nb?cy+3:cy-8}">Банк ${fm(ps)} бб</text>`;
-for(let k=0;k<N;k++){const p=P[(h+k)%N],st=q.seats.find(x=>x.p===p),an=Math.PI/2+k*2*Math.PI/N,x=cx+rx*Math.cos(an),y=cy+ry*Math.sin(an),me=k===0;
-if(st.b){let bx,by;if(me){bx=x+50;by=y-22;}else{bx=x+(cx-x)*.33;by=y+(cy-y)*.36;}const rt=!me&&x>cx+5;s+=rt?`<circle cx="${bx+4}" cy="${by-4}" r="5.5" class="chipc"/><text class="bet" style="text-anchor:end" x="${bx-4}" y="${by+1}">${fm(st.b)}</text>`:`<circle cx="${bx-9}" cy="${by-4}" r="5.5" class="chipc"/><text class="bet l" x="${bx-1}" y="${by+1}">${fm(st.b)}</text>`;}
-if(q.vh&&p===q.vp&&!me){const vx=x+(cx-x)*.6,vy=y+(cy-y)*.6;s+=cardSVG(vx-24,vy-16,q.vh[0],23,32)+cardSVG(vx+1,vy-16,q.vh[1],23,32);}
-if(p==='BTN'||(N===2&&p==='SB')){let dx,dy;if(me){dx=x-52;dy=y-20;}else{dx=x+(cx-x)*.25+(Math.abs(x-cx)<5?38:0);dy=y+(cy-y)*.25;}s+=`<circle cx="${dx}" cy="${dy}" r="8" class="dbtn"/><text class="dtx" x="${dx}" y="${dy+4}">D</text>`;}
-s+=`<g class="seat${st.f?' fold':''}${me?' me':''}"><rect x="${x-36}" y="${y-17}" width="72" height="34" rx="9"/><text class="sp" x="${x}" y="${y-3}">${me?'Ты · ':''}${p}</text><text class="ss" x="${x}" y="${y+12}">${st.f?'пас':st.ai?'олл-ин':fm(st.s)+' бб'}</text></g>`;}
-s+=cardSVG(cx-31,cy+ry-70,q.hand[0],29,41)+cardSVG(cx+2,cy+ry-70,q.hand[1],29,41);return s+'</svg>';}
-const mcard=c=>`<span class="mc${(c&3)===1||(c&3)===2?' r':''}">${rname(c>>2)}${SG[c&3]}</span>`;
+/* ---------- отрисовка: карты и стол ---------- */
+const SUITP=['<path d="M50 4C62 22 96 40 96 62c0 14-11 23-23 23-9 0-16-4-20-10 1 9 5 17 13 23H34c8-6 12-14 13-23-4 6-11 10-20 10C15 85 4 76 4 62 4 40 38 22 50 4z"/>','<path d="M50 90C20 68 4 52 4 31 4 16 16 6 29 6c10 0 17 6 21 14C54 12 61 6 71 6c13 0 25 10 25 25 0 21-16 37-46 59z"/>','<path d="M50 2l40 48-40 48-40-48z"/>','<circle cx="50" cy="27" r="21"/><circle cx="27" cy="58" r="21"/><circle cx="73" cy="58" r="21"/><path d="M46 52c-1 22-5 36-15 46h38c-10-10-14-24-15-46z"/>'];
+document.body.insertAdjacentHTML('afterbegin',`<svg aria-hidden="true" style="position:absolute;width:0;height:0;overflow:hidden"><defs>${SUITP.map((p,i)=>`<symbol id="su${i}" viewBox="0 0 100 100">${p}</symbol>`).join('')}
+<linearGradient id="cgr" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#e9edf2"/></linearGradient>
+<linearGradient id="cbk" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#c0263a"/><stop offset="1" stop-color="#7d1222"/></linearGradient>
+<pattern id="cbp" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="6" height="6" fill="url(#cbk)"/><rect width="2" height="6" fill="rgba(255,255,255,.13)"/></pattern>
+<radialGradient id="felt" cx="50%" cy="42%" r="62%"><stop offset="0" stop-color="#1d8c50"/><stop offset=".55" stop-color="#136b3c"/><stop offset="1" stop-color="#0b4527"/></radialGradient>
+<linearGradient id="rail" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2a313b"/><stop offset="1" stop-color="#14181e"/></linearGradient>
+<radialGradient id="av" cx="50%" cy="35%" r="70%"><stop offset="0" stop-color="#2f3a48"/><stop offset="1" stop-color="#181e27"/></radialGradient>
+<radialGradient id="avm" cx="50%" cy="35%" r="70%"><stop offset="0" stop-color="#1f5a3a"/><stop offset="1" stop-color="#0f2a1c"/></radialGradient>
+<filter id="dsh" x="-30%" y="-30%" width="160%" height="160%"><feDropShadow dx="0" dy="1.5" stdDeviation="1.6" flood-color="#000" flood-opacity=".45"/></filter>
+</defs></svg>`);
+const SCOL2=['#111827','#d4202f','#d4202f','#111827'],SCOL4=['#111827','#d4202f','#1d5fd6','#13873f'];
+const scol=c=>(S.set.deck===4?SCOL4:SCOL2)[c&3];
+function cardSVG(x,y,c,w,h){const col=scol(c),r=rname(c>>2),fs=h*(r==='10'?.34:.38);
+return `<g filter="url(#dsh)"><rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${w*.13}" fill="url(#cgr)" stroke="rgba(0,0,0,.18)" stroke-width=".6"/><text x="${x+w*(r==='10'?.07:.11)}" y="${y+h*.36}" font-size="${fs}" font-weight="800" fill="${col}" letter-spacing="${r==='10'?-1.2:0}">${r}</text><use href="#su${c&3}" x="${x+w*.12}" y="${y+h*.44}" width="${h*.2}" height="${h*.2}" fill="${col}"/><use href="#su${c&3}" x="${x+w*.4}" y="${y+h*.47}" width="${w*.52}" height="${w*.52}" fill="${col}"/></g>`;}
+function backSVG(x,y,w,h,rot=0){return `<g transform="rotate(${rot} ${x+w/2} ${y+h/2})" filter="url(#dsh)"><rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${w*.14}" fill="#f4f1ea"/><rect x="${x+1.3}" y="${y+1.3}" width="${w-2.6}" height="${h-2.6}" rx="${w*.1}" fill="url(#cbp)"/></g>`;}
+function chipsSVG(x,y,n){const cols=['#e2413f','#2b6fd6','#1fb85a','#f5c451'];let s='';for(let i=0;i<n;i++){const yy=y-i*2.6,cl=cols[i%4];s+=`<ellipse cx="${x}" cy="${yy+1.4}" rx="6.4" ry="2.7" fill="rgba(0,0,0,.45)"/><ellipse cx="${x}" cy="${yy}" rx="6.4" ry="2.7" fill="${cl}" stroke="#fff" stroke-width=".9" stroke-dasharray="2 1.6"/>`;}return s;}
+const nChips=b=>b>=10?4:b>=4?3:b>=1.5?2:1;
+function pillSVG(x,y,txt,bg,fg,w){const W=w||Math.max(34,txt.length*6.3+14);return `<rect x="${x-W/2}" y="${y-9}" width="${W}" height="18" rx="9" fill="${bg}"/><text x="${x}" y="${y+4}" text-anchor="middle" font-size="11" font-weight="700" fill="${fg}">${txt}</text>`;}
+function tableSVG(q){const N=q.N,P=POS[N],h=P.indexOf(q.hero),cx=200,cy=134,rx=160,ry=110;
+let s=`<svg class="tbl" viewBox="0 0 400 292" role="img" aria-label="Стол на ${N} игроков, ты на ${q.hero}"><rect x="20" y="36" width="360" height="198" rx="99" fill="url(#rail)" stroke="rgba(255,255,255,.08)"/><rect x="31" y="47" width="338" height="176" rx="88" fill="url(#felt)"/><rect x="45" y="61" width="310" height="148" rx="74" fill="none" stroke="rgba(255,255,255,.09)" stroke-width="1.2" stroke-dasharray="1 5" stroke-linecap="round"/>`;
+let ps=q.pot;q.seats.forEach(x=>ps+=x.b);const nb=q.board.length,cw=34,chh=48,bw=nb*(cw+4)-4;
+q.board.forEach((c,j)=>s+=cardSVG(cx-bw/2+j*(cw+4),78,c,cw,chh));
+s+=pillSVG(cx,nb?143:118,`Банк ${fm(ps)} бб`,'rgba(0,0,0,.38)','#fde7a8');
+for(let k=0;k<N;k++){const p=P[(h+k)%N],st=q.seats.find(x=>x.p===p),an=Math.PI/2+k*2*Math.PI/N,x=cx+rx*Math.cos(an),y=cy+ry*Math.sin(an)+(k===0?6:0),me=k===0,act=!st.f;
+if(st.b&&!me){let bx,by;if(y<cy-12){bx=x+(cx-x)*(Math.abs(x-cx)<20?0:.2)+(Math.abs(x-cx)<20?-14:0);by=y+46;}else if(Math.abs(y-cy)<=12){bx=x+(cx-x)*.3;by=y+4;}else{bx=x+(cx-x)*.42;by=y+(cy-y)*.45;}s+=chipsSVG(bx-12,by+3,nChips(st.b))+`<text x="${bx-3}" y="${by+4}" font-size="11.5" font-weight="700" fill="#fff" text-anchor="start" paint-order="stroke" stroke="rgba(0,0,0,.55)" stroke-width="2.4">${fm(st.b)}</text>`;}
+if(me&&st.b){s+=chipsSVG(cx+64,y-64,nChips(st.b))+`<text x="${cx+74}" y="${y-60}" font-size="11.5" font-weight="700" fill="#fff" paint-order="stroke" stroke="rgba(0,0,0,.55)" stroke-width="2.4">${fm(st.b)}</text>`;}
+if(p==='BTN'||(N===2&&p==='SB')){let dx,dy;if(me){dx=cx-66;dy=y-58;}else{dx=x<cx-20?x+29:x-29;dy=y+6;}s+=`<g filter="url(#dsh)"><circle cx="${dx}" cy="${dy}" r="8" fill="#fff"/><text x="${dx}" y="${dy+3.8}" text-anchor="middle" font-size="10" font-weight="900" fill="#111">D</text></g>`;}
+if(!me&&act&&!(q.vh&&p===q.vp))s+=backSVG(x+5,y-23,13,18,8)+backSVG(x+12,y-22,13,18,18);
+if(q.vh&&p===q.vp&&!me){const up=y<cy-12,vx=Math.min(372-29,Math.max(29,x)),vy=up?y+36:y-64;s+=cardSVG(vx-29,vy,q.vh[0],27,38)+cardSVG(vx+2,vy,q.vh[1],27,38);}
+const op=st.f?.42:1,ring=me?'#22c55e':st.ai?'#ef4444':'rgba(255,255,255,.16)';
+s+=`<g opacity="${op}"><circle cx="${x}" cy="${y}" r="18" fill="url(#${me?'avm':'av'})" stroke="${ring}" stroke-width="${me||st.ai?2.2:1.2}"/><text x="${x}" y="${y+3.6}" text-anchor="middle" font-size="${p.length>3?8.6:10.5}" font-weight="800" fill="${me?'#bbf7d0':'#cbd5e1'}">${p}</text>`;
+const lab=st.f?'пас':st.ai?'олл-ин':(me?'Ты · ':'')+fm(st.s)+' бб';s+=pillSVG(x,y+24,lab,st.ai?'#dc2626':me?'#16a34a':'#0d1117',st.ai||me?'#fff':'#e2e8f0')+'</g>';
+if(st.bt)s+=pillSVG(x,y<60?y+44:y-27,`баунти ${fm(st.bt)} бб`,'#f5c451','#3a2600');}
+const hy=cy+ry-58;s+=`<g transform="rotate(-5 ${cx-20} ${hy+28})">${cardSVG(cx-42,hy,q.hand[0],40,56)}</g><g transform="rotate(5 ${cx+20} ${hy+28})">${cardSVG(cx+2,hy,q.hand[1],40,56)}</g>`;
+return s+'</svg>';}
+const sui=c=>`<svg width="11" height="11" viewBox="0 0 100 100" style="margin-left:1px"><use href="#su${c&3}" fill="currentColor"/></svg>`;
+const mcard=c=>`<span class="mc" style="color:${scol(c)}">${rname(c>>2)}${sui(c)}</span>`;
 const lab=(q,id)=>{if(id==='timeout')return 'Не успел';if(String(id).startsWith('num:'))return id.slice(4)+'%';const o=q.opts.find(x=>x.id===id);return o?o.l:id;};
 const best=q=>q.sk==='equity'?`≈ ${pc(q.val)}%`:q.cor.map(c=>lab(q,c)).join(' или ');
-function eqBars(n){if(!n)return '';const row=(l,v,c)=>`<div><span>${l}</span><span class="b"><i style="width:${Math.min(100,v)}%;background:${c}"></i></span><b>${pc(v)}%</b></div>`;return `<div class="eqb">${n.eq!=null?row(n.eqL||'Твои шансы',n.eq,'var(--ok)'):''}${row('Нужно для колла',n.need,'var(--gold)')}</div>`;}
-
+function eqBars(n){if(!n)return '';const row=(l,v,c)=>`<div><span>${l}</span><span class="b"><i style="width:${Math.min(100,v)}%;background:${c}"></i></span><b>${pc(v)}%</b></div>`;return `<div class="eqb">${n.eq!=null?row(n.eqL||'Твои шансы',n.eq,'var(--grn)'):''}${row('Нужно для колла',n.need,'var(--gold)')}</div>`;}
+/* история раздачи */
+function preLine(q){const P=POS[q.N],hi=P.indexOf(q.hero),out=[];let folds=[];const flush=()=>{if(folds.length){out.push(folds.join(', ')+' пас');folds=[];}};
+for(let i=0;i<P.length;i++){if(i===hi)break;const st=q.seats.find(x=>x.p===P[i]);if(!st)continue;const blind=P[i]==='SB'?.5:P[i]==='BB'?1:0;
+if(st.f){folds.push(P[i]);continue;}if(st.ai){flush();out.push(`<em>${P[i]}</em> олл-ин ${fm(st.s)}`);continue;}if(st.b>blind){flush();out.push(`<em>${P[i]}</em> рейз ${fm(st.b)}`);continue;}if(blind){flush();out.push(`<em>${P[i]}</em> блайнд ${fm(blind)}`);}}
+flush();out.push('твой ход');return [['Префлоп',out.join(' · ')]];}
+function lineHTML(q){const L=q.line||(!q.board.length?preLine(q):null);if(!L)return '';return `<div class="line">${L.map(([a,b])=>`<div><b>${a}</b><span>${b}</span></div>`).join('')}</div>`;}
 /* ---------- звук ---------- */
 let AC=null;
 function actx(){if(!S.set.snd)return null;try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();if(AC.state==='suspended')AC.resume();return AC;}catch(e){return null;}}
@@ -569,35 +661,57 @@ const sfx=n=>{try{if(S.set.snd&&SFX[n])SFX[n]();}catch(e){}};
 let tmr=0;
 function stopT(){clearInterval(tmr);tmr=0;}
 function startT(q){const sec=S.set.timer;if(!sec)return;const tot=sec*(q.sk==='equity'?2:1)*1000,t0=Date.now();let lastS=99;tmr=setInterval(()=>{const left=tot-(Date.now()-t0),bar=$('#tmb'),tx=$('#tmt'),cs_=Math.ceil(left/1000);if(left>0&&cs_<=3&&cs_<lastS){lastS=cs_;sfx('tick');}if(bar){bar.style.width=Math.max(0,left/tot*100)+'%';bar.style.background=left<3000?'var(--bad)':'var(--gold)';}if(tx)tx.textContent=Math.ceil(Math.max(0,left)/1000)+' с';if(left<=0){stopT();answer('timeout');}},100);}
-const HERO_ART=`<svg class="hero-art" viewBox="0 0 118 84" aria-hidden="true"><g transform="translate(30 6) rotate(-14 20 30)"><rect width="40" height="56" rx="6" fill="#fbfaf5" stroke="#cfc9b8"/><text x="5" y="17" font-size="16" font-weight="800" fill="#111418" font-family="Manrope">A</text><text x="6" y="30" font-size="12" fill="#111418">♠</text><text x="26" y="50" font-size="24" fill="#111418" text-anchor="middle">♠</text></g><g transform="translate(52 10) rotate(10 20 30)"><rect width="40" height="56" rx="6" fill="#fbfaf5" stroke="#cfc9b8"/><text x="5" y="17" font-size="16" font-weight="800" fill="#c8102e" font-family="Manrope">K</text><text x="6" y="30" font-size="12" fill="#c8102e">♥</text><text x="26" y="50" font-size="24" fill="#c8102e" text-anchor="middle">♥</text></g><g><ellipse cx="18" cy="74" rx="14" ry="5" fill="#8f1424"/><ellipse cx="18" cy="70" rx="14" ry="5" fill="#c8243a" stroke="#fff" stroke-dasharray="3 2"/><ellipse cx="18" cy="65" rx="14" ry="5" fill="#c8243a" stroke="#fff" stroke-dasharray="3 2"/><ellipse cx="104" cy="74" rx="12" ry="4.5" fill="#1d3a8c" stroke="#fff" stroke-dasharray="3 2"/><ellipse cx="104" cy="70" rx="12" ry="4.5" fill="#d9a234" stroke="#fff" stroke-dasharray="3 2"/></g></svg>`;
 /* ---------- экраны ---------- */
-function render(top){stopT();document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.v===view||(view==='res'&&b.dataset.v==='home')));$('#nav').hidden=view==='quiz';({home:vHome,quiz:vQuiz,res:vRes,stats:vStats,learn:vLearn,set:vSet}[view])();if(top!==false)window.scrollTo(0,0);}
+let fmtOpen=false;
+const IC={x:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>',
+son:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5L6 9H3v6h3l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/></svg>',
+soff:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5L6 9H3v6h3l5 4z"/><path d="M22 9l-6 6M16 9l6 6"/></svg>',
+ed:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg>',
+fire:'<svg width="15" height="15" viewBox="0 0 24 24" fill="#fb923c"><path d="M12 2c1 4 5 6 5 11a5 5 0 0 1-10 0c0-2 1-3.5 2-4.5 0 2 1 3 2 3 0-3-1-6 1-9.5z"/></svg>',
+star:'<svg width="14" height="14" viewBox="0 0 24 24" fill="#f5c451"><path d="M12 2l3 6.5 7 .8-5.2 4.8 1.4 7L12 17.6 5.8 21l1.4-7L2 9.3l7-.8z"/></svg>'};
+const LOGO='<svg viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" rx="11" fill="#16a34a"/><rect x="9" y="9" width="15" height="21" rx="3" fill="#fff" transform="rotate(-10 16 20)"/><rect x="16" y="10" width="15" height="21" rx="3" fill="#fff" stroke="#16a34a" stroke-width="1.5" transform="rotate(10 23 20)"/><use href="#su0" x="18.5" y="15" width="10" height="10" fill="#111827" transform="rotate(10 23 20)"/></svg>';
+function ringSVG(p,col,sw=9){const r=40,c=2*Math.PI*r;return `<svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="${r}" fill="none" stroke="rgba(255,255,255,.08)" stroke-width="${sw}"/><circle cx="50" cy="50" r="${r}" fill="none" stroke="${col}" stroke-width="${sw}" stroke-linecap="round" stroke-dasharray="${c}" stroke-dashoffset="${c*(1-Math.min(1,Math.max(0,p)))}"/></svg>`;}
+function render(top){stopT();document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.v===view||(view==='res'&&b.dataset.v==='home')));$('#nav').hidden=view==='quiz';document.body.classList.toggle('d4',S.set.deck===4);({home:vHome,quiz:vQuiz,res:vRes,stats:vStats,learn:vLearn,set:vSet}[view])();if(top!==false)window.scrollTo(0,0);}
 const seg=(a,cur,list)=>`<div class="seg" role="group">${list.map(([v,l])=>`<button data-a="${a}" data-v="${v}" class="${String(cur)===String(v)?'on':''}" aria-pressed="${String(cur)===String(v)}">${l}</button>`).join('')}</div>`;
 const lvl=k=>{if(!k)return 0;let l=Math.floor(k.m*5+.0001);if(k.n<5)l=Math.min(l,1);else if(k.n<12)l=Math.min(l,3);return Math.max(0,Math.min(5,l));};
 const LVN=['Новая тема','Знакомство','Основы','Уверенно','Хорошо','Мастер'];
+const SPN={hyper:'Гипер',turbo:'Турбо',classic:'Классика'};
+const fmtLine=()=>`${S.set.max}-max · ${SPN[S.set.sp]} · ${S.set.tt==='pko'?'Баунти':'Обычный'}`;
+const GIC=[['g1',0],['g2',2],['g3',3],['g4','%'],['g5',1]];
+function icon(gi){const[c,g]=GIC[gi];return `<span class="ic ${c}" aria-hidden="true">${typeof g==='number'?`<svg width="20" height="20" viewBox="0 0 100 100"><use href="#su${g}" fill="currentColor"/></svg>`:g}</span>`;}
 function vHome(){const d=S.days[today()]||0,g=S.set.goal,acc=S.tot.n?pc(S.tot.c/S.tot.n*100):0,due=S.mis.filter(m=>m.due<=Date.now()).length,diag=S.tot.n===0;
 const seen=SKL.filter(s=>S.sk[s]&&S.sk[s].n>=3),weak=seen.slice().sort((a,b)=>S.sk[a].m-S.sk[b].m).slice(0,3),unseen=SKL.filter(s=>!S.sk[s]||S.sk[s].n<3);
 const wctx=Object.entries(S.ctx).filter(([,v])=>v.n>=3).map(([k,v])=>[k,(v.n-v.c)/v.n]).filter(x=>x[1]>=.34).sort((a,b)=>b[1]-a[1]).slice(0,3);
+const mast=SKL.filter(s=>lvl(S.sk[s])>=4).length;
 let focus='';
-if(diag)focus=`<div class="card focus"><h2 style="font-size:20px;margin-bottom:6px">С чего начать</h2><p>Первая серия — диагностика: по одной раздаче из каждой из ${SKL.length} тем. По ответам тренажёр найдёт слабые места и дальше будет чаще давать именно их, а ошибки будет возвращать на повтор, пока не закрепишь.</p></div>`;
-else focus=`<div class="card focus"><h2 style="font-size:20px;margin-bottom:6px">Фокус сейчас</h2>${wctx.length?`<p>Чаще всего ошибаешься здесь:</p><ul>${wctx.map(([k,e])=>`<li><b>${esc(CTXN[k]||k)}</b> — ${pc(e*100)}% ошибок. ${esc(TIPS[k]||'')}</li>`).join('')}</ul>`:`<p>Явных провалов нет${weak.length?`, слабее всего: ${weak.map(s=>SK[s].n.toLowerCase()).join(', ')}`:''}.</p>`}${unseen.length?`<p class="note" style="margin-top:8px">Ещё мало раздач по темам: ${unseen.map(s=>SK[s].n.toLowerCase()).join(', ')}. Они будут попадаться чаще.</p>`:''}</div>`;
-app.innerHTML=`<section class="band"><div class="wrap">${seg('max',S.set.max,[[6,'6-max'],[8,'8-max']])}${seg('sp',S.set.sp,[['hyper','Гипер'],['turbo','Турбо'],['classic','Классика']])}${seg('tt',S.set.tt,[['regular','Обычный'],['pko','Баунти']])}
-<div class="htop"><h1>Тренировка</h1>${HERO_ART}</div><div class="kpis"><div><b>${S.streak||0}</b><span>дней подряд</span></div><div><b>${d}/${g}</b><span>раздач сегодня</span></div><div><b>${acc}%</b><span>точность</span></div><div><b>${S.xp}</b><span>опыт</span></div></div>
-<div class="goal" role="progressbar" aria-label="Цель на день" aria-valuenow="${d}" aria-valuemax="${g}"><i style="width:${Math.min(100,d/g*100)}%"></i></div>
-<div class="stack"><button class="btn pri" data-a="start">${diag?`Начать диагностику · ${SKL.length} раздач`:`Новая серия · ${S.set.len} раздач`}</button>${S.mis.length?`<button class="btn ghost" data-a="review">Работа над ошибками · ${S.mis.length}${due&&due<S.mis.length?` (к повтору ${due})`:''}</button>`:''}</div></div></section>
-<div class="wrap"><div style="margin-top:16px">${focus}</div>${GROUPS.map(([gn,list])=>`<h2 class="sec-h">${gn}</h2><div class="skills">${list.map(s=>{const k=S.sk[s],l=lvl(k);return `<button class="sk" data-a="skill" data-s="${s}" aria-label="Тренировать: ${SK[s].n}"><span class="ic${l?'':' l0'}${SK[s].i==='♥'||SK[s].i==='♦'?' red':''}" aria-hidden="true">${SK[s].i}</span><span><h3>${SK[s].n}</h3><span class="meta">${k?`${pc(k.c/k.n*100)}% верно · ${k.n} разд. · ${LVN[l]}`:SK[s].s}</span><span class="dots">${[1,2,3,4,5].map(i=>`<i class="${i<=l?'f':''}"></i>`).join('')}</span></span><span class="go" aria-hidden="true">›</span></button>`;}).join('')}</div>`).join('')}</div>`;}
-function vQuiz(){const it=sess.qs[sess.i];if(!it.q)it.q=genQ(it.sk);const q=it.q,tot=sess.qs.length;
-app.innerHTML=`<div class="qtop wrap"><button class="x" data-a="quit" aria-label="Закончить серию">✕</button><div class="prog"><i style="width:${sess.i/tot*100}%"></i></div><span class="cnt">${sess.i+1}/${tot}</span><button class="x snd" data-a="snd" aria-label="${S.set.snd?'Выключить звук':'Включить звук'}" aria-pressed="${S.set.snd}">${S.set.snd?'♪':'<s>♪</s>'}</button></div>
-<div class="wrap"><div class="tags"><span class="tag">${SK[q.sk].n}</span>${q.rev?'<span class="tag red">Повтор ошибки</span>':''}${q.retry?'<span class="tag red">Ещё раз</span>':''}${q.bub?'<span class="tag gold">Пузырь</span>':''}${q.sk==='equity'?'':`<span class="tag">${q.N===2?'хедз-ап':q.N+'-max'} · ${stg(q.hs)}</span>`}</div>
-${S.set.timer?'<div class="tmr"><div class="tmbar"><i id="tmb"></i></div><span id="tmt"></span></div>':''}<div class="tblwrap">${tableSVG(q)}</div><p class="sit">${esc(q.text)}</p>
-${q.kind==='num'?`<div class="numrow"><input id="numin" type="number" inputmode="numeric" min="0" max="100" step="1" placeholder="Например, 45" aria-label="Твой ответ в процентах"><span>%</span><button class="btn pri" data-a="ansnum" id="numbtn">Ответить</button></div><p class="err" id="numerr" role="alert"></p>`:`<div class="opts" id="opts">${q.opts.map(o=>`<button class="opt" data-a="ans" data-id="${o.id}">${esc(o.l)}</button>`).join('')}</div>`}<div id="fb"></div></div>`;if(!it.a){startT(q);sfx('deal');}}
+if(diag)focus=`<div class="card focus"><h2>С чего начать</h2><p class="mut">Первая серия — диагностика: по одной раздаче из каждой из ${SKL.length} тем. По ответам тренажёр найдёт слабые места и будет чаще давать именно их, а ошибки вернёт на повтор, пока не закрепишь.</p></div>`;
+else focus=`<div class="card focus"><h2>Фокус сейчас</h2>${wctx.length?`<p class="mut">Чаще всего ошибаешься здесь:</p><ul>${wctx.map(([k,e])=>`<li><b>${esc(CTXN[k]||k)}</b> — ${pc(e*100)}% ошибок. <span class="mut">${esc(TIPS[k]||'')}</span></li>`).join('')}</ul>`:`<p class="mut">Явных провалов нет${weak.length?`. Слабее всего: ${weak.map(s=>SK[s].n.toLowerCase()).join(', ')}`:''}.</p>`}${unseen.length&&unseen.length<SKL.length?`<p class="note" style="margin-top:10px">Мало раздач по темам: ${unseen.map(s=>SK[s].n.toLowerCase()).join(', ')}. Они будут попадаться чаще.</p>`:''}</div>`;
+const title=diag?'Добро пожаловать':d>=g?'Цель на сегодня выполнена':d?'Продолжим?':'Время тренировки';
+const sub=diag?`${SKL.length} тем, адаптация под твои ошибки`:d>=g?'Можно ещё серию или работу над ошибками':`Осталось ${g-d} раздач до цели дня`;
+app.innerHTML=`<div class="wrap"><div class="top"><div class="logo">${LOGO}<span>Покер-тренажёр</span></div><div class="tstat"><span class="pill" title="Дней подряд">${IC.fire}${S.streak||0}</span><span class="pill" title="Опыт">${IC.star}${S.xp}</span></div></div>
+<button class="fmt" data-a="fmt" aria-expanded="${fmtOpen}">${IC.ed}<span>Формат: <b>${fmtLine()}</b></span><span class="mut">${fmtOpen?'Готово':'Изменить'}</span></button>
+${fmtOpen?`<div class="fpanel"><div class="fl"><span>Стол</span>${seg('max',S.set.max,[[6,'6-max'],[8,'8-max']])}</div><div class="fl"><span>Скорость</span>${seg('sp',S.set.sp,[['hyper','Гипер'],['turbo','Турбо'],['classic','Классика']])}</div><div class="fl"><span>Тип</span>${seg('tt',S.set.tt,[['regular','Обычный'],['pko','Баунти']])}</div><p class="note">От формата зависят стеки в раздачах и какие темы попадаются чаще.</p></div>`:''}
+<section class="herocard"><div class="hc-top"><div class="ring">${ringSVG(d/g,'#22c55e')}<b class="num">${d}<small>из ${g}</small></b></div><div><h1>${title}</h1><p>${sub}</p></div></div>
+<div class="kp"><div><b>${acc}%</b><span>точность</span></div><div><b>${mast}/${SKL.length}</b><span>тем освоено</span></div><div><b>${S.mis.length}</b><span>ошибок в повторе</span></div></div>
+<div class="stack"><button class="btn pri" data-a="start">${diag?`Начать диагностику`:`Новая серия · ${S.set.len} раздач`}</button>${S.mis.length?`<button class="btn sec" data-a="review">Работа над ошибками${due?`<span class="bdg">${due} к повтору</span>`:''}</button>`:''}</div></section>
+<div style="margin-top:12px">${focus}</div>
+${GROUPS.map(([gn,list],gi)=>`<h2 class="sec-h">${gn}</h2><div class="skills">${list.map(s=>{const k=S.sk[s],l=lvl(k);return `<button class="sk" data-a="skill" data-s="${s}" aria-label="Тренировать: ${SK[s].n}">${icon(gi)}<span><h3>${SK[s].n}</h3><span class="meta">${k?`${pc(k.c/k.n*100)}% верно · ${k.n} разд. · ${LVN[l]}`:SK[s].s}</span><span class="lv">${[1,2,3,4,5].map(i=>`<i class="${i<=l?'f':''}"></i>`).join('')}</span></span><span class="go" aria-hidden="true">›</span></button>`;}).join('')}</div>`).join('')}</div>`;}
+function progHTML(){const fb=S.set.fb==='now';return `<div class="prog" aria-hidden="true">${sess.qs.map((x,i)=>`<i class="${i===sess.i&&!x.a?'c':x.a?(fb?({ok:'d',fine:'y',bad:'x'})[x.r.v]:'c'):''}"></i>`).join('')}</div>`;}
+function vQuiz(){const it=sess.qs[sess.i];if(!it.q)it.q=genQ(it.sk);const q=it.q,tot=sess.qs.length,eqk=q.sk==='equity';
+app.innerHTML=`<div class="qtop wrap"><button class="ib" data-a="quit" aria-label="Закончить серию">${IC.x}</button>${progHTML()}<span class="cnt">${sess.i+1}/${tot}</span><button class="ib" data-a="snd" aria-label="${S.set.snd?'Выключить звук':'Включить звук'}" aria-pressed="${S.set.snd}">${S.set.snd?IC.son:IC.soff}</button></div>
+<div class="wrap"><div class="tags"><span class="pill grn">${SK[q.sk].n}</span>${q.rev?'<span class="pill red">Повтор ошибки</span>':''}${q.retry?'<span class="pill red">Ещё раз</span>':''}${q.bub?'<span class="pill gold">Пузырь</span>':''}${q.pkoTag?'<span class="pill gold">Баунти</span>':''}${q.shown?'<span class="pill blu">Карты открыты</span>':''}${eqk?'':`<span class="pill">${q.N===2?'':q.N+'-max · '}${stg(q.hs)}</span>`}</div>
+${S.set.timer?'<div class="tmr"><div class="tmbar"><i id="tmb"></i></div><span id="tmt"></span></div>':''}<div class="tblwrap">${tableSVG(q)}</div>${lineHTML(q)}<p class="sit">${esc(q.text)}</p>
+${q.kind==='num'?`<div class="numrow"><input id="numin" type="number" inputmode="numeric" min="0" max="100" step="1" placeholder="Например, 45" aria-label="Твой ответ в процентах"><span>%</span><button class="btn pri" data-a="ansnum" id="numbtn">Ответить</button></div><p class="err" id="numerr" role="alert"></p>`:`<div class="opts" id="opts">${q.opts.map((o,i)=>`<button class="opt ${eqk?'pct':'a'+o.a}" data-a="ans" data-id="${o.id}"><span class="hk">${i+1}</span>${esc(o.l)}</button>`).join('')}</div>`}<div id="fb"></div></div>`;if(!it.a){startT(q);sfx('deal');}}
 const VD={ok:'Верно',fine:'Допустимо',bad:'Ошибка'};
-function explain(q,it){return `${it.r.loss?`<p class="loss">Цена ошибки: ≈ ${fm(it.r.loss)} бб</p>`:''}${it.r.v!=='ok'?`<p>Твой ответ: <b>${esc(lab(q,it.a))}</b>. ${q.sk==='equity'?'Правильно':'Лучше'}: <b>${esc(best(q))}</b>.</p>`:''}${q.ex.filter(Boolean).map(l=>`<p>${esc(l)}</p>`).join('')}${eqBars(q.nums)}`;}
+function explain(q,it){const mine=lab(q,it.a),bst=best(q);return `${it.r.v!=='ok'?`<div class="ans"><span class="pill ${it.r.v==='bad'?'red':'gold'}">Твой ответ: ${esc(mine)}</span><span class="pill grn">${q.sk==='equity'?'Правильно':'Лучше'}: ${esc(bst)}</span>${it.r.loss?`<span class="pill red">Цена ошибки ≈ ${fm(it.r.loss)} бб</span>`:''}</div>`:''}${q.vh?`<p>У тебя ${q.hand.map(mcard).join('')} против ${q.vh.map(mcard).join('')}${q.board.length?` на доске ${q.board.map(mcard).join('')}`:''}.</p>`:''}${q.ex.filter(Boolean).map(l=>`<p>${esc(l)}</p>`).join('')}${eqBars(q.nums)}`;}
 function answer(id){stopT();const it=sess.qs[sess.i],q=it.q;if(it.a)return;{const o=q.opts.find(x=>x.id===id),ag=o?o.a:1;if(id!=='timeout')sfx(q.sk==='equity'?'chip':ag===0?'fold':ag>=3&&(id==='allin'||id==='b75')?'chips':'chip');}const r=record(q,id);it.a=id;it.r=r;sess.xp+=r.xp;
+const pg=document.querySelector('.prog');if(pg)pg.outerHTML=progHTML();
 if(S.set.fb==='now'){setTimeout(()=>sfx(r.v),id==='timeout'?0:220);if(r.v==='bad'&&!q.retry&&!q.rev)sess.qs.push({q:Object.assign(clone(q),{retry:true,id:q.id+'r'})});
+const pg2=document.querySelector('.prog');if(pg2)pg2.outerHTML=progHTML();const cn=document.querySelector('.cnt');if(cn)cn.textContent=`${sess.i+1}/${sess.qs.length}`;
 if(q.kind==='num'){$('#numin').disabled=true;$('#numbtn').disabled=true;}
-document.querySelectorAll('.opt').forEach(b=>{b.disabled=true;const v=b.dataset.id;if(q.cor.includes(v))b.classList.add('right');else if(q.ok.includes(v))b.classList.add('fine');if(v===id&&r.v==='bad')b.classList.add('wrong');});
-$('#fb').innerHTML=`<div class="fbk ${r.v}"><h3>${id==='timeout'?'Время вышло':r.v==='ok'?'Верно':r.v==='fine'?(q.kind==='num'?'Близко — засчитано':'Допустимо — засчитано'):'Ошибка'}</h3>${explain(q,it)}</div><button class="btn pri" data-a="next" id="nx">Дальше</button><div style="height:16px"></div>`;$('#nx').focus({preventScroll:true});$('#fb').scrollIntoView({behavior:'smooth',block:'start'});}
+document.querySelectorAll('.opt').forEach(b=>{b.disabled=true;const v=b.dataset.id;let m='';if(q.cor.includes(v)){b.classList.add('right');m='<span class="mk" style="background:var(--ok)">✓</span>';}else if(q.ok.includes(v)){b.classList.add('fine');m='<span class="mk" style="background:var(--fine)">≈</span>';}if(v===id&&r.v==='bad'){b.classList.add('wrong');m='<span class="mk" style="background:var(--bad)">✕</span>';}if(m)b.insertAdjacentHTML('beforeend',m);});
+const h=id==='timeout'?'Время вышло':r.v==='ok'?'Верно':r.v==='fine'?(q.kind==='num'?'Близко — засчитано':'Допустимо — засчитано'):'Ошибка';
+$('#fb').innerHTML=`<div class="fbk ${r.v}"><div class="fbh"><i>${r.v==='ok'?'✓':r.v==='fine'?'≈':'✕'}</i><h3>${h}</h3>${r.xp>1?`<span class="pill gold" style="margin-left:auto">+${r.xp} опыта</span>`:''}</div>${explain(q,it)}</div><div class="nextbar"><button class="btn pri" data-a="next" id="nx">${sess.i+1>=sess.qs.length?'Итоги серии':'Дальше'}</button></div>`;$('#nx').focus({preventScroll:true});setTimeout(()=>{const f=$('.fbk');if(f)f.scrollIntoView({behavior:'smooth',block:'start'});},60);}
 else nextQ();}
 function nextQ(){sess.i++;if(sess.i>=sess.qs.length)finish();else render();}
 function finish(){const its=sess.qs.filter(x=>x.a);if(!its.length){sess=null;view='home';render();return;}
@@ -606,26 +720,27 @@ const d=today();if(S.last!==d){const y=new Date();y.setDate(y.getDate()-1);S.str
 S.hist.push({ts:Date.now(),n:its.length,c:its.filter(x=>x.r.v!=='bad').length,xp:sess.xp,k:sess.kind});save();view='res';render();}
 function vRes(){const its=sess.qs.filter(x=>x.a),n=its.length,c=its.filter(x=>x.r.v!=='bad').length,p=pc(c/n*100),errs=its.filter(x=>x.r.v==='bad'),by={},et={};
 errs.forEach(x=>{(by[x.q.ctx]=by[x.q.ctx]||[]).push(x);et[x.r.et]=(et[x.r.et]||0)+1;});const lost=r1(its.reduce((a,x)=>a+(x.r.loss||0),0));const topEt=Object.entries(et).sort((a,b)=>b[1]-a[1])[0];
-const tips=Object.entries(by).sort((a,b)=>b[1].length-a[1].length).map(([k,a])=>`<li><b>${esc(CTXN[k]||k)}</b> (${a.length} ${a.length===1?'ошибка':'ошибки'}). ${esc(TIPS[k]||'')}</li>`).join('');
-const title=p>=90?'Отличная серия':p>=70?'Хорошо':p>=50?'Есть над чем поработать':'Сложная серия — разберём';
-app.innerHTML=`<section class="band"><div class="wrap resb"><p style="opacity:.85">${sess.kind==='diag'?'Диагностика завершена':sess.kind==='review'?'Работа над ошибками':'Серия завершена'}</p><div class="big" style="margin:8px 0">${p}%</div><h1 style="font-size:28px;margin:4px 0 6px">${title}</h1><p>Верно ${c} из ${n} · +${sess.xp} опыта · ${S.streak} ${S.streak===1?'день':'дн.'} подряд</p>${lost?`<p style="margin-top:4px">Потеряно на ошибках: ≈ ${fm(lost)} бб</p>`:''}</div></section>
-<div class="wrap"><div class="card" style="margin-top:16px"><h2 style="font-size:20px;margin-bottom:6px">Что подтянуть</h2>${errs.length?`<ul class="lst">${tips}</ul>${topEt?`<p class="note" style="margin-top:8px">Тип ошибок: <b>${ETN[topEt[0]]}</b>. ${ETT[topEt[0]]}</p>`:''}<p class="note" style="margin-top:6px">Ошибки добавлены в повтор: они вернутся в следующих сериях, пока не ответишь правильно несколько раз с перерывами.</p>`:'<p>Чистая серия. Тренажёр сузит раздачи ближе к границам диапазонов — дальше будет сложнее.</p>'}</div>
-<div class="row" style="margin:14px 0"><button class="btn pri" data-a="start">Ещё серия</button>${S.mis.length?`<button class="btn sec" data-a="review">Ошибки · ${S.mis.length}</button>`:''}<button class="btn sec" data-a="nav" data-v="home">На главную</button></div>
-<h2 class="sec-h">Разбор раздач</h2>${its.map((x,i)=>`<details class="ri ${x.r.v}"${x.r.v==='bad'?' open':''}><summary><span class="num">${i+1}</span><span class="rt">${SK[x.q.sk].n}</span>${x.q.hand.map(mcard).join('')}<span class="vd">${VD[x.r.v]}</span></summary><div class="rb">${tableSVG(x.q)}<p>${esc(x.q.text)}</p><p>Твой ответ: <b>${esc(lab(x.q,x.a))}</b>${x.r.v!=='ok'?` · ${x.q.sk==='equity'?'Правильно':'Лучше'}: <b>${esc(best(x.q))}</b>`:''}</p>${x.r.loss?`<p class="loss">Цена ошибки: ≈ ${fm(x.r.loss)} бб</p>`:''}${x.q.ex.filter(Boolean).map(l=>`<p>${esc(l)}</p>`).join('')}${eqBars(x.q.nums)}</div></details>`).join('')}</div>`;}
-function chartSVG(h){const W=600,H=170,pl=34,pr=10,pt_=12,pb=24,n=h.length;if(n<2)return '<p class="note">График появится после двух серий.</p>';
+const tips=Object.entries(by).sort((a,b)=>b[1].length-a[1].length).map(([k,a])=>`<li><b>${esc(CTXN[k]||k)}</b> <span class="mut">(${a.length} ${a.length===1?'ошибка':a.length<5?'ошибки':'ошибок'})</span>. ${esc(TIPS[k]||'')}</li>`).join('');
+const title=p>=90?'Отличная серия':p>=70?'Хорошо':p>=50?'Есть над чем поработать':'Сложная серия — разберём';const col=p>=70?'#22c55e':p>=50?'#f59e0b':'#ef4444';
+app.innerHTML=`<div class="wrap"><div class="resh"><p class="mut" style="margin-bottom:12px">${sess.kind==='diag'?'Диагностика завершена':sess.kind==='review'?'Работа над ошибками':'Серия завершена'}</p><div class="ring">${ringSVG(p/100,col,8)}<b class="num">${p}%</b></div><h1>${title}</h1><p>Верно ${c} из ${n}</p></div>
+<div class="k4" style="margin:14px 0"><div><b class="num">+${sess.xp}</b><span>опыта</span></div><div><b class="num">${S.streak}</b><span>${S.streak===1?'день':'дней'} подряд</span></div><div><b class="num">${errs.length}</b><span>в повтор</span></div><div><b class="num">${lost?'−'+fm(lost):'0'}</b><span>бб на ошибках</span></div></div>
+<div class="card"><h2>Что подтянуть</h2>${errs.length?`<ul class="lst">${tips}</ul>${topEt?`<p class="note" style="margin-top:10px">Тип ошибок: <b style="color:var(--ink)">${ETN[topEt[0]]}</b>. ${ETT[topEt[0]]}</p>`:''}<p class="note" style="margin-top:6px">Ошибки добавлены в повтор: они вернутся в следующих сериях, пока не ответишь правильно несколько раз с перерывами.</p>`:'<p class="mut">Чистая серия. Дальше раздачи будут ближе к границам диапазонов — сложнее.</p>'}</div>
+<div class="row" style="margin:14px 0"><button class="btn pri" data-a="start">Ещё серия</button>${S.mis.length?`<button class="btn sec" data-a="review">Ошибки · ${S.mis.length}</button>`:''}<button class="btn ghost" data-a="nav" data-v="home">На главную</button></div>
+<h2 class="sec-h">Разбор раздач</h2>${its.map((x,i)=>`<details class="ri ${x.r.v}"${x.r.v==='bad'?' open':''}><summary><span class="no">${i+1}</span><span class="rt">${SK[x.q.sk].n}</span>${x.q.hand.map(mcard).join('')}<span class="vd">${VD[x.r.v]}</span></summary><div class="rb"><div class="tblwrap">${tableSVG(x.q)}</div>${lineHTML(x.q)}<p>${esc(x.q.text)}</p>${explain(x.q,x)}</div></details>`).join('')}</div>`;}
+function chartSVG(h){const W=600,H=180,pl=50,pr=10,pt_=14,pb=26,n=h.length;if(n<2)return '<p class="note">График появится после двух серий.</p>';
 const x=i=>pl+(W-pl-pr)*i/(n-1),y=v=>pt_+(H-pt_-pb)*(1-v/100),pts=h.map((s,i)=>[x(i),y(s.c/s.n*100)]);
-let s=`<svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="Точность по сериям">`;[0,50,100].forEach(v=>s+=`<line x1="${pl}" x2="${W-pr}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)"/><text x="${pl-6}" y="${y(v)+4}" text-anchor="end">${v}%</text>`);
-s+=`<polyline fill="none" stroke="var(--felt)" stroke-width="3" points="${pts.map(p=>p.join(',')).join(' ')}"/>`+pts.map(p=>`<circle cx="${p[0]}" cy="${p[1]}" r="4" fill="var(--felt)"/>`).join('');
-s+=`<text x="${pl}" y="${H-4}">${new Date(h[0].ts).toLocaleDateString('ru-RU')}</text><text x="${W-pr}" y="${H-4}" text-anchor="end">${new Date(h[n-1].ts).toLocaleDateString('ru-RU')}</text>`;return s+'</svg>';}
+let s=`<svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="Точность по сериям"><defs><linearGradient id="cha" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#22c55e" stop-opacity=".35"/><stop offset="1" stop-color="#22c55e" stop-opacity="0"/></linearGradient></defs>`;[0,50,100].forEach(v=>s+=`<line x1="${pl}" x2="${W-pr}" y1="${y(v)}" y2="${y(v)}" stroke="rgba(255,255,255,.07)"/><text x="${pl-8}" y="${y(v)+4}" text-anchor="end">${v}%</text>`);
+s+=`<path d="M${pts[0][0]},${y(0)} L${pts.map(p=>p.join(',')).join(' L')} L${pts[n-1][0]},${y(0)}Z" fill="url(#cha)"/><polyline fill="none" stroke="#22c55e" stroke-width="2.5" stroke-linejoin="round" points="${pts.map(p=>p.join(',')).join(' ')}"/>`+pts.map(p=>`<circle cx="${p[0]}" cy="${p[1]}" r="3.5" fill="#0a0d12" stroke="#22c55e" stroke-width="2"/>`).join('');
+s+=`<text x="${pl}" y="${H-6}">${new Date(h[0].ts).toLocaleDateString('ru-RU')}</text><text x="${W-pr}" y="${H-6}" text-anchor="end">${new Date(h[n-1].ts).toLocaleDateString('ru-RU')}</text>`;return s+'</svg>';}
 function vStats(){const t=S.tot,acc=t.n?pc(t.c/t.n*100):0,h=S.hist.slice(-30),te=Object.values(S.err).reduce((a,b)=>a+b,0);
 const wctx=Object.entries(S.ctx).filter(([,v])=>v.n>=3).map(([k,v])=>[k,(v.n-v.c)/v.n,v.n]).sort((a,b)=>b[1]-a[1]).slice(0,6);
-const col=v=>v>=.8?'var(--ok)':v>=.6?'var(--gold)':'var(--bad)';
-app.innerHTML=`<section class="band"><div class="wrap"><h1>Статистика</h1><p>Точность за всё время: <b>${acc}%</b> на ${t.n} раздачах.</p></div></section><div class="wrap">
-<div class="k4" style="margin-top:16px"><div><b>${t.n}</b><span>раздач</span></div><div><b>${S.hist.length}</b><span>серий</span></div><div><b>${S.streak||0}</b><span>дней подряд</span></div><div><b>${fm(S.evl||0)}</b><span>бб потеряно на ошибках</span></div></div><p class="note" style="margin-top:8px">В повторе ошибок: ${S.mis.length}. Цена ошибки считается в темах с олл-инами и коллами, где её можно посчитать.</p>
+const col=v=>v>=.8?'var(--grn)':v>=.6?'var(--gold)':'var(--red)';
+app.innerHTML=`<div class="wrap"><div class="ph"><h1>Статистика</h1><p>Точность за всё время: <b style="color:var(--ink)">${acc}%</b> на ${t.n} раздачах.</p></div>
+<div class="k4" style="margin-top:14px"><div><b>${t.n}</b><span>раздач</span></div><div><b>${S.hist.length}</b><span>серий</span></div><div><b>${S.streak||0}</b><span>дней подряд</span></div><div><b>${fm(S.evl||0)}</b><span>бб потеряно на ошибках</span></div></div><p class="note" style="margin-top:8px">В повторе ошибок: ${S.mis.length}. Цена ошибки считается в темах с олл-инами и коллами, где её можно посчитать.</p>
 <h2 class="sec-h">Точность по сериям</h2><div class="card">${chartSVG(h)}</div>
 <h2 class="sec-h">Темы</h2><div class="card bars">${SKL.map(s=>{const k=S.sk[s];if(!k)return `<div class="bar"><span>${SK[s].n}</span><span class="n">нет раздач</span><div class="t"></div></div>`;const a=k.c/k.n;return `<div class="bar"><span>${SK[s].n}</span><span class="n">${pc(a*100)}% · ${k.n} · ${LVN[lvl(k)]}${k.ev?` · −${fm(k.ev)} бб`:''}</span><div class="t"><i style="width:${pc(k.m*100)}%;background:${col(k.m)}"></i></div></div>`;}).join('')}<p class="note">Полоса — текущее освоение темы: последние ответы весят больше старых.</p></div>
-<h2 class="sec-h">Слабые места</h2><div class="card">${wctx.length?`<ul class="lst">${wctx.map(([k,e,n])=>`<li><b>${esc(CTXN[k]||k)}</b> — ${pc(e*100)}% ошибок из ${n}. ${e>=.3?esc(TIPS[k]||''):''}</li>`).join('')}</ul>`:'<p>Нужно больше раздач: по каждой ситуации хотя бы 3.</p>'}</div>
-<h2 class="sec-h">Типы ошибок</h2><div class="card bars">${te?Object.keys(ETN).map(k=>{const v=S.err[k]||0;return `<div class="bar"><span>${ETN[k]}</span><span class="n">${v}</span><div class="t"><i style="width:${pc(v/te*100)}%;background:var(--acc)"></i></div></div>`;}).join('')+(()=>{const top=Object.entries(S.err).sort((a,b)=>b[1]-a[1])[0];return top?`<p class="note">${ETT[top[0]]}</p>`:'';})():'<p>Ошибок пока нет.</p>'}</div></div>`;}
+<h2 class="sec-h">Слабые места</h2><div class="card">${wctx.length?`<ul class="lst">${wctx.map(([k,e,n])=>`<li><b>${esc(CTXN[k]||k)}</b> — ${pc(e*100)}% ошибок из ${n}. <span class="mut">${e>=.3?esc(TIPS[k]||''):''}</span></li>`).join('')}</ul>`:'<p class="mut">Нужно больше раздач: по каждой ситуации хотя бы 3.</p>'}</div>
+<h2 class="sec-h">Типы ошибок</h2><div class="card bars">${te?Object.keys(ETN).map(k=>{const v=S.err[k]||0;return `<div class="bar"><span>${ETN[k]}</span><span class="n">${v}</span><div class="t"><i style="width:${pc(v/te*100)}%;background:var(--red)"></i></div></div>`;}).join('')+(()=>{const top=Object.entries(S.err).sort((a,b)=>b[1]-a[1])[0];return top?`<p class="note">${ETT[top[0]]}</p>`:'';})():'<p class="mut">Ошибок пока нет.</p>'}</div></div>`;}
 /* учебник: таблицы рук */
 const BK=[['до 7 бб',5],['8–12 бб',10],['12–18 бб',15],['18–25 бб',21],['25–40 бб',32],['40+ бб',50]],RBK=[['8–12 бб',10],['12–18 бб',15],['18–25 бб',21]],VBK=[['до 7 бб',5],['8–12 бб',10],['12–18 бб',15]];
 const PCOL=['#0a4d30','#0e6b43','#22894f','#47a764','#86c47c','#c3dc86','#ecd98c'];
@@ -660,25 +775,24 @@ function chartControls(){const P=posList(LG.tb),sit=LG.sit;let h=selH('sit','С�
 if(sit==='first')h+=selH('bk','Твой стек',LG.bk,BK.map((x,i)=>[i,x[0]]));if(sit==='reshove')h+=selH('rb','Твой стек',LG.rb,RBK.map((x,i)=>[i,x[0]]));if(sit==='call')h+=selH('vb','Его стек',LG.vb,VBK.map((x,i)=>[i,x[0]]));
 if(LG.tb!==2)h+=selH('pos',sit==='first'?'Твоя позиция':'Позиция соперника',LG.pos,(sit==='call'?[]:[['ALL','Все позиции']]).concat(P.map(p=>[p,p])));return h;}
 function vLearn(){const N=S.set.max;
-app.innerHTML=`<section class="band"><div class="wrap"><h1>Учебник</h1><p>Таблицы рук, правила по стадиям и короткие уроки по каждой теме. Формат: ${N}-max, ${({hyper:'гипер',turbo:'турбо',classic:'классика'})[S.set.sp]}.</p></div></section><div class="wrap">
+app.innerHTML=`<div class="wrap"><div class="ph"><h1>Учебник</h1><p>Таблицы рук, правила по стадиям и короткие уроки по каждой теме.</p></div>
 <h2 class="sec-h">Что делать по размеру стека</h2><div class="card">${[['60+ бб','Обычный покер: рейз первым по позиции, руки, которые хорошо играют после флопа, ставки по текстуре доски.'],['25–60 бб','Чаще воруй блайнды с катоффа, кнопки и SB. 3-бет с сильными руками, меньше коллов без позиции.'],['15–25 бб','Рейз или пас первым, против чужих рейзов — олл-ин поверх или пас. Коллы — редко.'],['до 15 бб','Только олл-ин или пас первым в банк. Никаких лимпов и маленьких рейзов.'],['до 7 бб','Олл-ин очень широко, особенно с кнопки и SB: ждать нельзя, блайнды съедят стек.'],['Пузырь','Средний стек — осторожнее с коллами. Большой стек — давит. Короткий — ищет удвоение.']].map(([a,b])=>`<div class="phase"><b>${a}</b><span>${b}</span></div>`).join('')}<p class="note" style="margin-top:10px">Гипер (уровни 3 мин) почти сразу переходит в олл-ин игру. Турбо (5 мин) даёт пару часов нормального покера. Классика (8–15 мин) — больше всего игры после флопа.</p></div>
 <h2 class="sec-h">Таблицы рук</h2><div class="card"><div class="ctl">${chartControls()}</div><p class="note" style="margin-bottom:8px">Правый верхний угол — одномастные руки (s), левый нижний — разномастные (o), диагональ — пары. T — десятка.</p><div id="grid">${gridHTML()}</div></div>
 <h2 class="sec-h">Шансы банка</h2><div class="card"><table class="t"><thead><tr><th>Ставка соперника</th><th>Нужно шансов для колла</th></tr></thead><tbody>${[['1/3 банка','20%'],['1/2 банка','25%'],['3/4 банка','30%'],['размер банка','33%'],['полтора банка','38%']].map(r=>`<tr><td>${r[0]}</td><td><b>${r[1]}</b></td></tr>`).join('')}</tbody></table>
 <table class="t" style="margin-top:14px"><thead><tr><th>Дро</th><th>Аутов</th><th>На 1 карту</th><th>На 2 карты</th></tr></thead><tbody>${[['Флеш + стрит',15],['Флеш + гатшот',12],['Флеш-дро',9],['Двухстороннее стрит',8],['Две оверкарты',6],['Гатшот',4]].map(([n,o])=>`<tr><td>${n}</td><td>${o}</td><td>${pc(o/46*100)}%</td><td>${pc((1-(1-o/47)*(1-o/46))*100)}%</td></tr>`).join('')}</tbody></table></div>
 <h2 class="sec-h">Уроки по темам</h2>${SKL.map(s=>`<details class="lesson"><summary>${SK[s].n}</summary><div class="lb">${LESSON[s].map(l=>`<p>${esc(l)}</p>`).join('')}<button class="btn sec" data-a="skill" data-s="${s}">Тренировать эту тему</button></div></details>`).join('')}
-<h2 class="sec-h">Голова и банкролл</h2><div class="card stack"><p>Оценивай решение, а не результат. Олл-ин с 80% иногда проигрывает — это не ошибка.</p><p>После двух бэд-битов подряд — перерыв. Желание «отыграться» — сигнал остановиться.</p><p>Один турнир не больше 1% банкролла (гипер — 0,5%). Для турниров по $2–3 это $300–600 на покер.</p></div></div>`;
+<h2 class="sec-h">Голова и банкролл</h2><div class="card stack" style="color:#d5dce4"><p>Оценивай решение, а не результат. Олл-ин с 80% иногда проигрывает — это не ошибка.</p><p>После двух бэд-битов подряд — перерыв. Желание «отыграться» — сигнал остановиться.</p><p>Один турнир не больше 1% банкролла (гипер — 0,5%). Для турниров по $2–3 это $300–600 на покер.</p></div></div>`;
 if(LG.sit==='call'&&!chartCalc())computeCall(()=>{const g=$('#grid');if(g&&view==='learn')g.innerHTML=gridHTML();});}
-function vSet(){const s=S.set;app.innerHTML=`<section class="band"><div class="wrap"><h1>Настройки</h1><p>${esc(syncMsg||'Проверяю синхронизацию…')}</p></div></section><div class="wrap stack" style="margin-top:16px">
-<div class="card stack"><h2 style="font-size:18px">Формат стола</h2><div class="opt-row">${[[6,'6-max'],[8,'8-max']].map(([v,l])=>`<button data-a="max" data-v="${v}" class="${s.max===v?'on':''}">${l}</button>`).join('')}</div>
-<h2 style="font-size:18px">Тип турнира</h2><div class="opt-row">${[['regular','Обычный'],['pko','Баунти (PKO)']].map(([v,l])=>`<button data-a="tt" data-v="${v}" class="${s.tt===v?'on':''}">${l}</button>`).join('')}</div><p class="note">В баунти чаще попадаются задачи на коллы ради награды за голову.</p>
-<h2 style="font-size:18px">Скорость турниров</h2><div class="opt-row">${[['hyper','Гипер, 3 мин'],['turbo','Турбо, 5 мин'],['classic','Классика, 8–15 мин']].map(([v,l])=>`<button data-a="sp" data-v="${v}" class="${s.sp===v?'on':''}">${l}</button>`).join('')}</div><p class="note">От скорости зависят стеки в задачах и какие темы попадаются чаще.</p></div>
-<div class="card stack"><h2 style="font-size:18px">Разбор ответов</h2><div class="opt-row">${[['end','В конце серии'],['now','После каждой раздачи']].map(([v,l])=>`<button data-a="fb" data-v="${v}" class="${s.fb===v?'on':''}">${l}</button>`).join('')}</div><p class="note">После каждой раздачи: сразу видишь объяснение, а ошибку тренажёр повторит в конце этой же серии.</p>
-<h2 style="font-size:18px">Таймер на решение</h2><div class="opt-row">${[[0,'Выкл'],[15,'15 с'],[10,'10 с'],[7,'7 с']].map(([v,l])=>`<button data-a="timer" data-v="${v}" class="${s.timer===v?'on':''}">${l}</button>`).join('')}</div><p class="note">Как в игре: не успел — ошибка. В задачах «Сколько процентов?» времени вдвое больше.</p>
-<h2 style="font-size:18px">Звук</h2><div class="opt-row">${[['1','Включён'],['0','Выключен']].map(([v,l])=>`<button data-a="sndset" data-v="${v}" class="${(s.snd?'1':'0')===v?'on':''}">${l}</button>`).join('')}</div><p class="note">Фишки при колле и рейзе, сброс карт, сигнал верного и неверного ответа, тиканье таймера. Без разбора после каждой раздачи сигналы ответа не звучат, чтобы не подсказывать.</p>
-<h2 style="font-size:18px">Длина серии</h2><div class="opt-row">${[10,15,20].map(v=>`<button data-a="len" data-v="${v}" class="${s.len===v?'on':''}">${v} раздач</button>`).join('')}</div>
-<h2 style="font-size:18px">Цель на день</h2><div class="opt-row">${[20,30,50,80].map(v=>`<button data-a="goal" data-v="${v}" class="${s.goal===v?'on':''}">${v}</button>`).join('')}</div></div>
-<div class="card stack"><h2 style="font-size:18px">Резервная копия</h2><p class="note">Код с прогрессом: скопируй его, чтобы перенести вручную или сохранить.</p><div class="row"><button class="btn sec" data-a="exp">Показать код</button><button class="btn sec" data-a="imp">Вставить код</button></div><div id="io"></div></div>
-<div class="card stack"><h2 style="font-size:18px">Сброс</h2><div id="rst"><button class="btn sec" data-a="reset">Сбросить весь прогресс</button></div></div></div>`;}
+function vSet(){const s=S.set,row=(t,c,n)=>`<div class="setrow"><h3>${t}</h3>${c}${n?`<p class="note">${n}</p>`:''}</div>`;
+app.innerHTML=`<div class="wrap"><div class="ph"><h1>Настройки</h1><div class="sync${dbDoc?' on':''}" style="margin-top:6px"><i></i><span>${esc(syncMsg||'Проверяю синхронизацию…')}</span></div></div>
+<h2 class="sec-h">Твои турниры</h2><div class="card">${row('Стол',seg('max',s.max,[[6,'6-max'],[8,'8-max']]))}${row('Скорость',seg('sp',s.sp,[['hyper','Гипер · 3 мин'],['turbo','Турбо · 5 мин'],['classic','Классика']]),'От скорости зависят стеки в раздачах и какие темы попадаются чаще.')}${row('Тип',seg('tt',s.tt,[['regular','Обычный'],['pko','Баунти (PKO)']]),'В баунти чаще попадаются задачи на коллы ради награды за голову.')}</div>
+<h2 class="sec-h">Тренировка</h2><div class="card">${row('Разбор ответов',seg('fb',s.fb,[['now','Сразу'],['end','В конце серии']]),'Сразу: видишь объяснение после каждой раздачи, а ошибку тренажёр повторит в конце этой же серии. Так запоминается быстрее.')}
+${row('Таймер на решение',seg('timer',s.timer,[[0,'Выкл'],[15,'15 с'],[10,'10 с'],[7,'7 с']]),'Как в игре: не успел — ошибка. В задачах «Сколько процентов?» времени вдвое больше.')}
+${row('Длина серии',seg('len',s.len,[[10,'10'],[15,'15'],[20,'20']]))}${row('Цель на день',seg('goal',s.goal,[[20,'20'],[30,'30'],[50,'50'],[80,'80']]))}</div>
+<h2 class="sec-h">Вид и звук</h2><div class="card">${row('Колода',seg('deck',s.deck,[[2,'2 цвета'],[4,'4 цвета']])+`<div style="display:flex;gap:4px;margin-top:4px">${[48,13,26,39].map(mcard).join('')}</div>`,'4 цвета: бубны синие, трефы зелёные — масти не перепутаешь на флопе.')}
+${row('Звук',seg('sndset',s.snd?'1':'0',[['1','Включён'],['0','Выключен']]),'Фишки, сброс карт, сигнал ответа, тиканье таймера. При разборе в конце серии сигналы ответа не звучат, чтобы не подсказывать.')}</div>
+<h2 class="sec-h">Данные</h2><div class="card">${row('Резервная копия','<div class="row"><button class="btn sec" data-a="exp">Показать код</button><button class="btn sec" data-a="imp">Вставить код</button></div><div id="io"></div>','Код с прогрессом: перенеси его вручную на другое устройство.')}
+${row('Сброс','<div id="rst"><button class="btn ghost" data-a="reset">Сбросить весь прогресс</button></div>')}</div></div>`;}
 
 /* ---------- действия ---------- */
 function act(a,ds){switch(a){
@@ -695,9 +809,11 @@ case'sp':S.set.sp=ds.v;save();render(false);break;
 case'fb':S.set.fb=ds.v;save();render(false);break;
 case'len':S.set.len=+ds.v;save();render(false);break;
 case'goal':S.set.goal=+ds.v;save();render(false);break;
+case'deck':S.set.deck=+ds.v;save();render(false);break;
+case'fmt':fmtOpen=!fmtOpen;render(false);break;
 case'tt':S.set.tt=ds.v;save();render(false);break;
 case'timer':S.set.timer=+ds.v;save();render(false);break;
-case'snd':{S.set.snd=!S.set.snd;save();const b=document.querySelector('[data-a=snd]');if(b&&view==='quiz'){b.innerHTML=S.set.snd?'♪':'<s>♪</s>';b.setAttribute('aria-pressed',S.set.snd);b.setAttribute('aria-label',S.set.snd?'Выключить звук':'Включить звук');}else render(false);if(S.set.snd)sfx('chip');break;}
+case'snd':{S.set.snd=!S.set.snd;save();const b=document.querySelector('[data-a=snd]');if(b&&view==='quiz'){b.innerHTML=S.set.snd?IC.son:IC.soff;b.setAttribute('aria-pressed',S.set.snd);b.setAttribute('aria-label',S.set.snd?'Выключить звук':'Включить звук');}else render(false);if(S.set.snd)sfx('chip');break;}
 case'sndset':S.set.snd=ds.v==='1';save();render(false);if(S.set.snd)sfx('chips');break;
 case'exp':$('#io').innerHTML=`<textarea readonly aria-label="Код прогресса">${esc(JSON.stringify(S))}</textarea><button class="btn sec" data-a="copy">Скопировать</button>`;break;
 case'copy':{const t=$('#io textarea');try{navigator.clipboard.writeText(t.value).then(()=>{$('#io').insertAdjacentHTML('beforeend','<p class="note">Скопировано.</p>');},()=>{t.select();});}catch(e){t.select();}break;}
@@ -709,7 +825,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b
 document.addEventListener('change',e=>{const c=e.target.dataset&&e.target.dataset.c;if(!c)return;const v=e.target.value;if(['tb','bk','rb','vb'].includes(c))LG[c]=+v;else LG[c]=v;if(c==='tb')LG.pos=LG.tb===2?'SB':(LG.sit==='call'?'BTN':'ALL');if(c==='sit'&&v==='call'&&LG.pos==='ALL')LG.pos=LG.tb===2?'SB':'BTN';if(c==='sit'&&v!=='call'&&LG.tb!==2)LG.pos='ALL';render(false);});
 document.addEventListener('input',e=>{if(e.target.id==='numin'){const m=$('#numerr');if(m)m.textContent='';}});
 document.addEventListener('keydown',e=>{if(view!=='quiz')return;if(e.target.id==='numin'&&e.key==='Enter'){e.preventDefault();const b=$('#numbtn');if(b&&!b.disabled)b.click();return;}if(e.target.tagName==='TEXTAREA'||e.target.tagName==='INPUT')return;const n=parseInt(e.key,10);if(n>=1&&n<=4){const b=document.querySelectorAll('.opt')[n-1];if(b&&!b.disabled)b.click();}else if(e.key==='Enter'){const nx=$('#nx');if(nx){e.preventDefault();nx.click();}}});
-window.__PT={pushEV,callRangePct,G,classify,ev,equity,PA,PP,pushPct,genQ,SKL,CTX,texture,scary,get S(){return S;}};
+window.__PT={tableSVG,preLine,pushEV,callRangePct,G,classify,ev,equity,PA,PP,pushPct,genQ,SKL,CTX,texture,scary,get S(){return S;}};
 render();initDB();
 }
 </script>
