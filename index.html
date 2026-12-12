@@ -94,7 +94,7 @@ p{margin:0}
 .sk .go{color:var(--mut2);font-size:22px}
 
 /* навигация */
-#nav{position:sticky;bottom:0;background:rgba(10,13,18,.86);backdrop-filter:saturate(1.4) blur(14px);-webkit-backdrop-filter:saturate(1.4) blur(14px);border-top:1px solid var(--bd);display:grid;grid-template-columns:repeat(4,1fr);padding-bottom:env(safe-area-inset-bottom);margin-top:28px}
+#nav{grid-template-columns:repeat(5,1fr)!important;position:sticky;bottom:0;background:rgba(10,13,18,.86);backdrop-filter:saturate(1.4) blur(14px);-webkit-backdrop-filter:saturate(1.4) blur(14px);border-top:1px solid var(--bd);display:grid;grid-template-columns:repeat(4,1fr);padding-bottom:env(safe-area-inset-bottom);margin-top:28px}
 #nav[hidden]{display:none}
 #nav button{min-height:60px;font-size:11.5px;font-weight:600;color:var(--mut2);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px}
 #nav svg{width:22px;height:22px}
@@ -230,6 +230,12 @@ textarea{width:100%;min-height:110px;border-radius:12px;border:1px solid var(--b
 .ach i{font-style:normal;font-size:18px}.ach b{font-size:13.5px}.ach span{font-size:12px;color:var(--mut)}
 .unlock{display:flex;gap:12px;align-items:center;margin-top:10px;padding:12px 14px;border-radius:16px;background:rgba(245,196,81,.09);border:1px solid rgba(245,196,81,.35);animation:up .35s ease-out}
 .unlock i{font-style:normal;font-size:24px}.unlock b{display:block;color:#fcd77b}.unlock span{font-size:13px;color:var(--mut)}
+.gmsg{text-align:center;font-weight:700;font-size:15.5px;margin:12px 0;min-height:24px}.gmsg.e{color:var(--mut);font-weight:500}
+.gtip{text-align:center;font-size:14px;font-weight:600;padding:8px 12px;border-radius:12px;margin:-4px 0 12px}.gtip.ok{background:rgba(34,197,94,.12);color:#86efac}.gtip.bad{background:rgba(239,68,68,.12);color:#fca5a5}
+.plist{display:grid;gap:2px;margin:14px 0 20px;padding:8px 12px;border-radius:14px;background:var(--s1);border:1px solid var(--bd)}
+.plist div{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 10px;padding:6px 0;border-bottom:1px solid var(--bd)}.plist div:last-child{border-bottom:0}
+.plist b{font-size:14px}.plist b small{font-size:11px;color:var(--grn);font-weight:700;margin-left:4px}.plist span{font-size:12px;color:var(--mut);grid-column:1}.plist em{font-style:normal;font-weight:700;font-variant-numeric:tabular-nums;grid-row:1/3;grid-column:2;align-self:center}
+.plist .out{opacity:.45}
 @keyframes fade{from{opacity:0}to{opacity:1}}
 </style>
 </head>
@@ -237,6 +243,7 @@ textarea{width:100%;min-height:110px;border-radius:12px;border:1px solid var(--b
 <main id="app" aria-live="polite"></main>
 <nav id="nav" aria-label="Разделы">
 <button data-a="nav" data-v="home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"><rect x="3.5" y="5" width="11" height="15" rx="2.2" transform="rotate(-8 9 12.5)"/><rect x="9.5" y="4" width="11" height="15" rx="2.2" transform="rotate(8 15 11.5)" fill="var(--bg)"/><path d="M15 9.5c-1.6 1.4-2.4 2.3-2.4 3.2 0 .8.6 1.3 1.3 1.3.5 0 .9-.3 1.1-.6.2.3.6.6 1.1.6.7 0 1.3-.5 1.3-1.3 0-.9-.8-1.8-2.4-3.2z" fill="currentColor" stroke="none"/></svg>Тренировка</button>
+<button data-a="nav" data-v="game"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4"/><path d="M12 3.5v3M12 17.5v3M3.5 12h3M17.5 12h3M6 6l2.1 2.1M15.9 15.9L18 18M18 6l-2.1 2.1M8.1 15.9L6 18"/></svg>Игра</button>
 <button data-a="nav" data-v="stats"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Статистика</button>
 <button data-a="nav" data-v="learn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"><path d="M4 5.5C4 4.7 4.7 4 5.5 4H11v16H5.5c-.8 0-1.5-.7-1.5-1.5zM20 5.5c0-.8-.7-1.5-1.5-1.5H13v16h5.5c.8 0 1.5-.7 1.5-1.5z"/></svg>Учебник</button>
 <button data-a="nav" data-v="set"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>Настройки</button>
@@ -661,14 +668,14 @@ s+=pillSVG(cx,nb?143:118,`Банк ${fm(ps)} бб`,'rgba(0,0,0,.38)','#fde7a8');
 for(let k=0;k<N;k++){const p=P[(h+k)%N],st=q.seats.find(x=>x.p===p),an=Math.PI/2+k*2*Math.PI/N,x=cx+rx*Math.cos(an),y=cy+ry*Math.sin(an)+(k===0?6:0),me=k===0,act=!st.f;
 if(st.b&&!me){let bx,by;if(y<cy-12){bx=x+(cx-x)*(Math.abs(x-cx)<20?0:.2)+(Math.abs(x-cx)<20?-14:0);by=y+46;}else if(Math.abs(y-cy)<=12){bx=x+(cx-x)*.3;by=y+4;}else{bx=x+(cx-x)*.42;by=y+(cy-y)*.45;}s+=chipsSVG(bx-12,by+3,nChips(st.b))+`<text x="${bx-3}" y="${by+4}" font-size="11.5" font-weight="700" fill="#fff" text-anchor="start" paint-order="stroke" stroke="rgba(0,0,0,.55)" stroke-width="2.4">${fm(st.b)}</text>`;}
 if(me&&st.b){s+=chipsSVG(cx+64,y-64,nChips(st.b))+`<text x="${cx+74}" y="${y-60}" font-size="11.5" font-weight="700" fill="#fff" paint-order="stroke" stroke="rgba(0,0,0,.55)" stroke-width="2.4">${fm(st.b)}</text>`;}
-if(p==='BTN'||(N===2&&p==='SB')){let dx,dy;if(me){dx=cx-66;dy=y-58;}else{dx=x<cx-20?x+29:x-29;dy=y+6;}s+=`<g filter="url(#dsh)"><circle cx="${dx}" cy="${dy}" r="8" fill="#fff"/><text x="${dx}" y="${dy+3.8}" text-anchor="middle" font-size="10" font-weight="900" fill="#111">D</text></g>`;}
-if(!me&&act&&!(q.vh&&p===q.vp))s+=backSVG(x+5,y-23,13,18,8)+backSVG(x+12,y-22,13,18,18);
-if(q.vh&&p===q.vp&&!me){const up=y<cy-12,vx=Math.min(372-29,Math.max(29,x)),vy=up?y+36:y-64;s+=cardSVG(vx-29,vy,q.vh[0],27,38)+cardSVG(vx+2,vy,q.vh[1],27,38);}
+if(p==='BTN'||(N===2&&p==='SB')){let dx,dy;if(me){dx=cx-66;dy=y-58;}else if(Math.abs(x-cx)<20){dx=x-29;dy=y+6;}else{dx=x<cx?x+44:x-44;dy=y+17;}s+=`<g filter="url(#dsh)"><circle cx="${dx}" cy="${dy}" r="8" fill="#fff"/><text x="${dx}" y="${dy+3.8}" text-anchor="middle" font-size="10" font-weight="900" fill="#111">D</text></g>`;}
+if(!me&&act&&!st.cards&&!(q.vh&&p===q.vp))s+=backSVG(x+5,y-23,13,18,8)+backSVG(x+12,y-22,13,18,18);
+{const fu=!me?(st.cards||(q.vh&&p===q.vp?q.vh:null)):null;if(fu){const top=Math.abs(x-cx)<20&&y<cy;let vx=x+3,vy=y-31;if(top){vx=x+22;vy=y-17;}else if(x>cx+20)vx=x-51;s+=cardSVG(vx,vy,fu[0],24,34)+cardSVG(vx+25,vy,fu[1],24,34);}}
 const op=st.f?.42:1,ring=me?'#22c55e':st.ai?'#ef4444':'rgba(255,255,255,.16)';
 s+=`<g opacity="${op}"><circle cx="${x}" cy="${y}" r="18" fill="url(#${me?'avm':'av'})" stroke="${ring}" stroke-width="${me||st.ai?2.2:1.2}"/><text x="${x}" y="${y+3.6}" text-anchor="middle" font-size="${p.length>3?8.6:10.5}" font-weight="800" fill="${me?'#bbf7d0':'#cbd5e1'}">${p}</text>`;
-const lab=st.f?'пас':st.ai?'олл-ин':(me?'Ты · ':'')+fm(st.s)+' бб';s+=pillSVG(x,y+24,lab,st.ai?'#dc2626':me?'#16a34a':'#0d1117',st.ai||me?'#fff':'#e2e8f0')+'</g>';
-if(st.bt)s+=pillSVG(x,y<60?y+44:y-27,`баунти ${fm(st.bt)} бб`,'#f5c451','#3a2600');}
-const hy=cy+ry-58;s+=`<g transform="rotate(-5 ${cx-20} ${hy+28})">${cardSVG(cx-42,hy,q.hand[0],40,56)}</g><g transform="rotate(5 ${cx+20} ${hy+28})">${cardSVG(cx+2,hy,q.hand[1],40,56)}</g>`;
+const lab=st.f?'пас':st.eq!=null&&!me?`${pc(st.eq)}%`:st.ai?'олл-ин':(me?'Ты · ':'')+fm(st.s)+' бб';s+=pillSVG(x,y+24,lab,st.eq!=null&&!me?(st.eq>=50?'#16a34a':'#475569'):st.ai?'#dc2626':me?'#16a34a':'#0d1117',st.ai||me||st.eq!=null?'#fff':'#e2e8f0')+'</g>';
+if(st.win)s+=pillSVG(x,y<60?y+44:y-27,`+${fm(st.win)} бб`,'#f5c451','#3a2600');if(st.bt)s+=pillSVG(x,y<60?y+44:y-27,`баунти ${fm(st.bt)} бб`,'#f5c451','#3a2600');}
+const hy=cy+ry-58;{const hs_=q.seats.find(x=>x.p===q.hero);if(hs_&&hs_.eq!=null)s+=pillSVG(cx,hy-12,`Твои шансы ${pc(hs_.eq)}%`,hs_.eq>=50?'#16a34a':'#334155','#fff');}s+=`<g transform="rotate(-5 ${cx-20} ${hy+28})">${cardSVG(cx-42,hy,q.hand[0],40,56)}</g><g transform="rotate(5 ${cx+20} ${hy+28})">${cardSVG(cx+2,hy,q.hand[1],40,56)}</g>`;
 return s+'</svg>';}
 const sui=c=>`<svg width="11" height="11" viewBox="0 0 100 100" style="margin-left:1px"><use href="#su${c&3}" fill="currentColor"/></svg>`;
 const mcard=c=>`<span class="mc" style="color:${scol(c)}">${rname(c>>2)}${sui(c)}</span>`;
@@ -705,7 +712,7 @@ fire:'<svg width="15" height="15" viewBox="0 0 24 24" fill="#fb923c"><path d="M1
 star:'<svg width="14" height="14" viewBox="0 0 24 24" fill="#f5c451"><path d="M12 2l3 6.5 7 .8-5.2 4.8 1.4 7L12 17.6 5.8 21l1.4-7L2 9.3l7-.8z"/></svg>'};
 const LOGO='<svg viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" rx="11" fill="#16a34a"/><rect x="9" y="9" width="15" height="21" rx="3" fill="#fff" transform="rotate(-10 16 20)"/><rect x="16" y="10" width="15" height="21" rx="3" fill="#fff" stroke="#16a34a" stroke-width="1.5" transform="rotate(10 23 20)"/><use href="#su0" x="18.5" y="15" width="10" height="10" fill="#111827" transform="rotate(10 23 20)"/></svg>';
 function ringSVG(p,col,sw=9){const r=40,c=2*Math.PI*r;return `<svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="${r}" fill="none" stroke="rgba(255,255,255,.08)" stroke-width="${sw}"/><circle cx="50" cy="50" r="${r}" fill="none" stroke="${col}" stroke-width="${sw}" stroke-linecap="round" stroke-dasharray="${c}" stroke-dashoffset="${c*(1-Math.min(1,Math.max(0,p)))}"/></svg>`;}
-function render(top){stopT();if(view==='home'&&!S.ach){checkAch();}{const gs=$('#gsh');if(gs)gs.remove();}document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.v===view||(view==='res'&&b.dataset.v==='home')));$('#nav').hidden=view==='quiz';document.body.classList.toggle('d4',S.set.deck===4);({home:vHome,quiz:vQuiz,res:vRes,stats:vStats,learn:vLearn,set:vSet}[view])();if(top!==false)window.scrollTo(0,0);}
+function render(top){stopT();if(view==='home'&&!S.ach){checkAch();}{const gs=$('#gsh');if(gs)gs.remove();}document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.v===view||(view==='res'&&b.dataset.v==='home')));$('#nav').hidden=view==='quiz'||(view==='game'&&GM&&!GM.fin);document.body.classList.toggle('d4',S.set.deck===4);({home:vHome,quiz:vQuiz,res:vRes,stats:vStats,learn:vLearn,set:vSet,game:vGame}[view])();if(top!==false)window.scrollTo(0,0);}
 const seg=(a,cur,list)=>`<div class="seg" role="group">${list.map(([v,l])=>`<button data-a="${a}" data-v="${v}" class="${String(cur)===String(v)?'on':''}" aria-pressed="${String(cur)===String(v)}">${l}</button>`).join('')}</div>`;
 const lvl=k=>{if(!k)return 0;let l=Math.floor(k.m*5+.0001);if(k.n<5)l=Math.min(l,1);else if(k.n<12)l=Math.min(l,3);return Math.max(0,Math.min(5,l));};
 const LVN=['Новая тема','Знакомство','Основы','Уверенно','Хорошо','Мастер'];
@@ -792,6 +799,144 @@ app.innerHTML=`<div class="wrap"><div class="ph"><h1>Статистика</h1><p
 <h2 class="sec-h">Темы</h2><div class="card bars">${SKL.map(s=>{const k=S.sk[s];if(!k)return `<div class="bar"><span>${SK[s].n}</span><span class="n">нет раздач</span><div class="t"></div></div>`;const a=k.c/k.n;return `<div class="bar"><span>${SK[s].n}</span><span class="n">ур. ${lvl(k)} · верно ${pc(a*100)}% из ${k.n}${k.ev?` · −${fm(k.ev)} бб`:''}</span><div class="t"><i style="width:${pc(k.m*100)}%;background:${col(k.m)}"></i></div></div>`;}).join('')}<p class="note">Полоса — освоение темы (из него считается уровень): последние ответы весят больше старых. «Верно X% из N» — доля верных ответов за всё время.</p></div>
 <h2 class="sec-h">Слабые места</h2><div class="card">${wctx.length?`<ul class="lst">${wctx.map(([k,e,n])=>`<li><b>${esc(CTXN[k]||k)}</b> — ${pc(e*100)}% ошибок из ${n}. <span class="mut">${e>=.3?esc(TIPS[k]||''):''}</span></li>`).join('')}</ul>`:'<p class="mut">Нужно больше раздач: по каждой ситуации хотя бы 3.</p>'}</div>
 <h2 class="sec-h">Типы ошибок</h2><div class="card bars">${te?Object.keys(ETN).map(k=>{const v=S.err[k]||0;return `<div class="bar"><span>${ETN[k]}</span><span class="n">${v}</span><div class="t"><i style="width:${pc(v/te*100)}%;background:var(--red)"></i></div></div>`;}).join('')+(()=>{const top=Object.entries(S.err).sort((a,b)=>b[1]-a[1])[0];return top?`<p class="note">${ETT[top[0]]}</p>`:'';})():'<p class="mut">Ошибок пока нет.</p>'}</div></div>`;}
+/* ---------- игра с ботами: турбо-SNG (олл-ин или пас) ---------- */
+POS[3]=['BTN','SB','BB'];POS[4]=['CO','BTN','SB','BB'];POS[5]=['HJ','CO','BTN','SB','BB'];POS[7]=['UTG','MP','HJ','CO','BTN','SB','BB'];
+/* честное перемешивание: криптогенератор браузера, без смещения */
+const rU=n=>{const a=new Uint32Array(1),lim=Math.floor(4294967296/n)*n;let x;do{crypto.getRandomValues(a);x=a[0];}while(x>=lim);return x%n;};
+const cshuffle=a=>{for(let i=a.length-1;i>0;i--){const j=rU(i+1);[a[i],a[j]]=[a[j],a[i]];}return a;};
+/* быстрый подсчёт силы руки (даёт те же значения, что ev) */
+const RC_=new Int8Array(13);
+function evf(c,n){RC_.fill(0);let s0=0,s1=0,s2=0,s3=0,all=0,n0=0,n1=0,n2=0,n3=0;
+for(let i=0;i<n;i++){const x=c[i],r=x>>2,s=x&3;RC_[r]++;all|=1<<r;if(s===0){s0|=1<<r;n0++;}else if(s===1){s1|=1<<r;n1++;}else if(s===2){s2|=1<<r;n2++;}else{s3|=1<<r;n3++;}}
+const fmk=n0>=5?s0:n1>=5?s1:n2>=5?s2:n3>=5?s3:0;if(fmk){const h=sh(fmk);if(h>=0)return 8e6+h*28561;}
+let q=-1,t1=-1,t2=-1,p1=-1,p2=-1,p3=-1,k0=-1,k1=-1,k2=-1,k3=-1,k4=-1;
+for(let r=12;r>=0;r--){const v=RC_[r];if(v===4)q=r;else if(v===3){if(t1<0)t1=r;else if(t2<0)t2=r;}else if(v===2){if(p1<0)p1=r;else if(p2<0)p2=r;else if(p3<0)p3=r;}else if(v===1){if(k0<0)k0=r;else if(k1<0)k1=r;else if(k2<0)k2=r;else if(k3<0)k3=r;else if(k4<0)k4=r;}}
+const E=(cat,a,b,c_,d,e)=>cat*1e6+(((((a>0?a:0)*13+(b>0?b:0))*13+(c_>0?c_:0))*13+(d>0?d:0))*13+(e>0?e:0));
+if(q>=0)return E(7,q,Math.max(t1,p1,k0),0,0,0);if(t1>=0&&(t2>=0||p1>=0))return E(6,t1,Math.max(t2,p1),0,0,0);
+if(fmk){const ks=[];for(let r=12;r>=0&&ks.length<5;r--)if(fmk>>r&1)ks.push(r);return E(5,ks[0],ks[1],ks[2],ks[3],ks[4]);}
+const h=sh(all);if(h>=0)return E(4,h,0,0,0,0);if(t1>=0)return E(3,t1,k0,k1,0,0);if(p2>=0)return E(2,p1,p2,Math.max(p3,k0),0,0);if(p1>=0)return E(1,p1,k0,k1,k2,0);return E(0,k0,k1,k2,k3,k4);}
+/* точные шансы: перебор всех возможных досок, по частям, чтобы не подвешивать экран */
+function exactJob(hands,board,done,tok){const used=new Set([...hands.flat(),...board]),deck=[];for(let i=0;i<52;i++)if(!used.has(i))deck.push(i);
+const need=5-board.length,k=hands.length,eq=new Float64Array(k),buf=new Int8Array(7),sc=new Float64Array(k),b=board.slice(),D=deck.length;let tot=0;
+if(need===0){run1();return done([...eq].map(x=>x*100));}
+const idx=[];for(let i=0;i<need;i++)idx.push(i);let fin=false;
+function run1(){for(let p=0;p<k;p++){buf[0]=hands[p][0];buf[1]=hands[p][1];for(let j=0;j<5;j++)buf[2+j]=b[j];sc[p]=evf(buf,7);}let m=-1,w=0;for(let p=0;p<k;p++)if(sc[p]>m){m=sc[p];w=1;}else if(sc[p]===m)w++;for(let p=0;p<k;p++)if(sc[p]===m)eq[p]+=1/w;tot++;}
+function step(){if(tok&&tok!==GM)return;let n=0;while(!fin&&n<120000){for(let j=0;j<need;j++)b[board.length+j]=deck[idx[j]];run1();n++;let j=need-1;while(j>=0&&idx[j]===D-need+j)j--;if(j<0){fin=true;break;}idx[j]++;for(let t=j+1;t<need;t++)idx[t]=idx[t-1]+1;}
+if(fin)done([...eq].map(x=>x/tot*100));else setTimeout(step,0);}step();}
+function mcEq(hands,board,it){const used=new Set([...hands.flat(),...board]),deck=[];for(let i=0;i<52;i++)if(!used.has(i))deck.push(i);const k=hands.length,eq=new Float64Array(k),buf=new Int8Array(7),sc=new Float64Array(k),need=5-board.length,b=board.slice(),pk=[];
+for(let t=0;t<it;t++){pk.length=0;while(pk.length<need){const c=deck[(Math.random()*deck.length)|0];if(!pk.includes(c))pk.push(c);}for(let j=0;j<need;j++)b[board.length+j]=pk[j];for(let p=0;p<k;p++){buf[0]=hands[p][0];buf[1]=hands[p][1];for(let j=0;j<5;j++)buf[2+j]=b[j];sc[p]=evf(buf,7);}let m=-1,w=0;for(let p=0;p<k;p++)if(sc[p]>m){m=sc[p];w=1;}else if(sc[p]===m)w++;for(let p=0;p<k;p++)if(sc[p]===m)eq[p]+=1/w;}
+return [...eq].map(x=>x/it*100);}
+function eqVsRanges(hand,ranges,it){const k=ranges.length,buf=new Int8Array(7);let w=0,n=0;for(let t=0;t<it;t++){const used=new Set(hand),hs=[];let okk=true;for(const r of ranges){let v,g=0;do{v=r[(Math.random()*r.length)|0];g++;}while((used.has(v[0])||used.has(v[1]))&&g<30);if(g>=30){okk=false;break;}used.add(v[0]);used.add(v[1]);hs.push(v);}if(!okk)continue;
+const bd=[];while(bd.length<5){const c=(Math.random()*52)|0;if(!used.has(c)){used.add(c);bd.push(c);}}const sc=x=>{buf[0]=x[0];buf[1]=x[1];for(let j=0;j<5;j++)buf[2+j]=bd[j];return evf(buf,7);};const me=sc(hand);let best=me,cnt=1,lose=false;for(const v of hs){const s=sc(v);if(s>me){lose=true;break;}if(s===me)cnt++;}n++;if(!lose)w+=1/cnt;}return n?w/n*100:50;}
+
+const BOTS=[['Тихий_Петя','tight','тайтовый: играет только сильные руки'],['Марина_Олл-ин','loose','агрессивная: часто идёт олл-ин'],['Колл_Колыч','station','любит коллировать'],['Грайндер_Саня','std','играет по таблицам'],['Бешеный_Дэн','maniac','маньяк: олл-ин почти всем'],['Осторожная_Ира','tight','тайтовая'],['Акула_Вадим','std','играет по таблицам'],['Рыба_Гоша','station','любит коллировать'],['Лёха_Пуш','loose','агрессивный']];
+const STY={tight:{pm:.72,ca:5},std:{pm:1,ca:0},loose:{pm:1.35,ca:-3},station:{pm:.9,ca:-11},maniac:{pm:1.8,ca:-7}};
+const BLV=[100,150,200,250,300,400,500,600,800,1000,1200,1500,2000,2500,3000,4000,5000,6000,8000,10000,12000,15000,20000,25000,30000,40000,50000,60000,80000,100000];
+const PAY={3:[100],6:[65,35],8:[50,30,20]};
+let GM=null,GSET={n:6,st:15,lv:8,tips:false};
+let GSPD=1;const sleep=ms=>new Promise(r=>setTimeout(r,ms*GSPD));
+const gBB=()=>BLV[Math.min(BLV.length-1,GM.lvl)];
+const bbOf=ch=>ch/gBB();
+function gStart(){const n=GSET.n,names=cshuffle(BOTS.slice()).slice(0,n-1);GM={cfg:{...GSET},P:[{nm:'Ты',hero:true,stack:GSET.st*100}].concat(names.map(([nm,sty,ds])=>({nm,sty,ds,stack:GSET.st*100}))),btn:rU(n),hn:0,lvl:0,dec:[],msg:'',phase:'idle',places:[],hist:[]};
+GM.P.forEach((p,i)=>{p.id=i;p.out=false;});view='game';gNewHand();}
+const alive=()=>GM.P.filter(p=>!p.out);
+function gNewHand(){const G=GM;G.hn++;if(G.hn>1&&(G.hn-1)%G.cfg.lv===0)G.lvl++;
+const n=G.P.length;do{G.btn=(G.btn+1)%n;}while(G.P[G.btn].out);
+const al=[];for(let i=1;i<=n;i++){const p=G.P[(G.btn+i)%n];if(!p.out)al.push(p);}/* al: после кнопки по кругу, кнопка последней */
+const m=al.length;let order;if(m===2){const bt=G.P[G.btn],o=al.find(p=>p!==bt);order=[bt,o];}else{const sb=al[0],bb=al[1];order=al.slice(2).concat([sb,bb]);}
+order.forEach((p,i)=>{p.pos=POS[m][i];p.c=0;p.st='wait';p.cards=null;p.show=false;p.eq=null;p.won=0;p.act='';});
+G.order=order;G.board=[];G.dead=0;G.lastWin=null;G.phase='act';G.ti=0;G.msg='';G.tip=null;
+const deck=cshuffle([...Array(52).keys()]);let di=0;for(let r=0;r<2;r++)for(const p of al)p.cards=(p.cards||[]).concat([deck[di++]]);G.deck=deck.slice(di);
+const BB=gBB(),SB=BB/2,ante=Math.round(BB*.125*m/10)*10,sbP=order[m-2],bbP=order[m-1];
+const post=(p,a)=>{const x=Math.min(p.stack,a);p.stack-=x;p.c+=x;if(p.stack===0)p.st='allin';return x;};
+post(sbP,SB);post(bbP,BB);const an=Math.min(bbP.stack,ante);bbP.stack-=an;G.dead=an;if(bbP.stack===0)bbP.st='allin';
+render(false);gLoop();}
+const gMax=()=>Math.max(...GM.order.map(p=>p.c));
+const gShoved=()=>GM.order.some(p=>p.act==='allin'||(p.st==='allin'&&p.act==='call'));
+function gBehind(p){const o=GM.order,i=o.indexOf(p);return o.slice(i+1).filter(x=>x.st!=='fold');}
+function rangeX(p){/* насколько широко обычно идут в олл-ин с этой позиции и стеком */const m=GM.order.length,n=m-1-GM.order.indexOf(p),eff=Math.max(1,bbOf(p.c+p.stack));return m===2?huPush(eff):pushPct(Math.max(1,n),eff);}
+async function gLoop(){const G=GM;while(G===GM&&G.phase==='act'){const p=G.order[G.ti];if(!p){break;}
+if(p.st!=='wait'){G.ti++;continue;}
+const shoved=G.order.some(x=>x.act==='allin');
+if(!shoved&&p===G.order[G.order.length-1]){G.ti++;continue;}/* BB без олл-ина впереди: забирает банк */
+const live=G.order.filter(x=>x.st!=='fold');if(live.length===1)break;
+if(p.hero){G.toAct=p;render(false);return;}
+await sleep(420);if(G!==GM)return;gBotAct(p);G.ti++;render(false);}
+if(G===GM)gEndAction();}
+function gBotAct(p){const G=GM,k=kOf(p.cards[0],p.cards[1]),sty=STY[p.sty],shoved=G.order.filter(x=>x.act==='allin'||x.act==='call');
+if(!shoved.length){const X=Math.min(100,rangeX(p)*sty.pm*rnd(.9,1.1));if(PA[k]<=X){p.act='allin';gCommitAll(p);}else{p.act='fold';p.st='fold';}return;}
+const call=Math.min(p.stack,gMax()-p.c),heroTot=p.c+call,FP=G.order.reduce((a,x)=>a+Math.min(x.c,heroTot),0)-p.c+heroTot+G.dead,need=call/FP*100;
+const rs=shoved.map((x,i)=>rangeC(Math.max(3,Math.min(100,rangeX(x)*(i?0.55:1)))));const eq=eqVsRanges(p.cards,rs,500);
+if(eq>=need+sty.ca+rnd(-2,2)){p.act='call';gCommitAll(p,call);}else{p.act='fold';p.st='fold';}}
+function gCommitAll(p,amt){const a=amt===undefined?p.stack:amt;p.stack-=a;p.c+=a;if(p.stack===0)p.st='allin';else p.st='in';}
+/* ход игрока */
+function gHeroOpts(){const G=GM,p=G.toAct,shoved=G.order.some(x=>x.act==='allin');if(!shoved)return [['fold','Пас','a0'],['allin',`Олл-ин ${fm(bbOf(p.stack+p.c))} бб`,'a3']];const call=Math.min(p.stack,gMax()-p.c);return [['fold','Пас','a0'],['call',call>=p.stack?`Колл — олл-ин ${fm(bbOf(call))} бб`:`Колл ${fm(bbOf(call))} бб`,'a1']];}
+function gEvalHero(p,ch){const G=GM,k=kOf(p.cards[0],p.cards[1]),m=G.order.length,shoved=G.order.filter(x=>x.act==='allin'||x.act==='call');let cor,ok=[],ev=0,why;
+if(!shoved.length){const beh=gBehind(p),n=beh.length,eff=bbOf(Math.min(p.c+p.stack,Math.max(...beh.map(x=>x.c+x.stack)))),X=m===2?huPush(eff):pushPct(n,eff),pct=PA[k],inR=pct<=X,bd=Math.abs(pct-X)<=2.5;
+cor=inR?'allin':'fold';if(bd)ok=[inR?'fold':'allin'];ev=pushEV(p.cards,n,eff,bbOf(p.c),m,X);why=`Все сбросили до тебя, ты на ${p.pos} с ${fm(eff)} бб (эффективный стек). Отсюда в олл-ин идут примерно ${pc(X)}% рук, ${kn(k)} — топ ${pc(pct)}%.`;
+const lossv=ch===cor||ok.includes(ch)?0:Math.abs(ev);return {cor,ok,loss:r1(Math.min(lossv,eff)),why,k,ctx:'first'};}
+const call=Math.min(p.stack,gMax()-p.c),heroTot=p.c+call,FP=G.order.reduce((a,x)=>a+Math.min(x.c,heroTot),0)-p.c+heroTot+G.dead,pot=FP-call,need=call/FP*100;
+const rs=shoved.map((x,i)=>rangeC(Math.max(3,Math.min(100,rangeX(x)*(i?0.55:1))))),eq=eqVsRanges(p.cards,rs,2500);ev=bbOf(eq/100*FP-call);
+cor=ev>0?'call':'fold';if(Math.abs(ev)<.3)ok=[ev>0?'fold':'call'];why=`${shoved.map(x=>x.pos).join(' и ')} ${shoved.length>1?'в олл-ине':'идёт в олл-ин'} — обычно примерно с ${pc(rangeX(shoved[0]))}% рук. Твои шансы против них ≈ ${pc(eq)}%, для колла нужно ${pc(need)}% (доплатить ${fm(bbOf(call))} бб в банк ${fm(bbOf(pot+call))} бб).`;
+const lossv=ch===cor||ok.includes(ch)?0:Math.abs(ev);return {cor,ok,loss:r1(lossv),why,k,ctx:'call',eq,need};}
+function gHero(ch){const G=GM,p=G.toAct;if(!p||G.phase!=='act')return;const e=gEvalHero(p,ch);G.dec.push({hn:G.hn,pos:p.pos,bb:r1(bbOf(p.c+p.stack)),cards:p.cards.slice(),ch,cor:e.cor,ok:e.ok,good:ch===e.cor||e.ok.includes(ch),loss:e.loss,why:e.why,ctx:e.ctx,lvl:gBB()});
+sfx(ch==='fold'?'fold':'chips');if(ch==='fold'){p.act='fold';p.st='fold';}else if(ch==='allin'){p.act='allin';gCommitAll(p);}else{p.act='call';gCommitAll(p,Math.min(p.stack,gMax()-p.c));}
+if(G.cfg.tips){const d=G.dec[G.dec.length-1];G.tip=d.good?{v:'ok',t:'Верное решение'}:{v:'bad',t:`Лучше: ${d.cor==='allin'?'олл-ин':d.cor==='call'?'колл':'пас'}${d.loss?` · ошибка стоит ≈ ${fm(d.loss)} бб`:''}`};}
+G.toAct=null;G.ti++;render(false);gLoop();}
+async function gEndAction(){const G=GM;G.phase='show';const live=G.order.filter(x=>x.st!=='fold');
+if(live.length===1){const w=live[0],tot=G.order.reduce((a,x)=>a+x.c,0)+G.dead;w.stack+=tot;w.won=tot;G.msg=`${w.hero?'Ты забираешь':w.nm+' забирает'} банк ${fm(bbOf(tot))} бб`;sfx(w.hero?'chips':'chip');return gFinishHand();}
+live.forEach(p=>p.show=true);G.msg='Олл-ин! Карты открыты';render(false);sfx('deal');
+const hands=live.map(p=>p.cards),upd=eq=>{live.forEach((p,i)=>p.eq=eq[i]);};
+upd(mcEq(hands,[],1500));render(false);
+await new Promise(res=>exactJob(hands,[],eq=>{upd(eq);res();},G));if(G!==GM)return;render(false);
+for(const n of [3,1,1]){await sleep(1300);if(G!==GM)return;for(let i=0;i<n;i++)G.board.push(G.deck.shift());sfx('deal');await new Promise(res=>exactJob(hands,G.board,eq=>{upd(eq);res();},G));render(false);}
+await sleep(700);if(G!==GM)return;
+/* делим банк, включая побочные банки */
+const all=G.order,lv=[...new Set(live.map(p=>p.c))].sort((a,b)=>a-b),sc=new Map(live.map(p=>{const b=new Int8Array(7);b[0]=p.cards[0];b[1]=p.cards[1];for(let j=0;j<5;j++)b[2+j]=G.board[j];return [p,evf(b,7)];}));let prev=0,dead=G.dead;
+for(const L of lv){let amt=all.reduce((a,x)=>a+Math.max(0,Math.min(x.c,L)-prev),0)+dead;dead=0;const el=live.filter(p=>p.c>=L),best=Math.max(...el.map(p=>sc.get(p))),ws=el.filter(p=>sc.get(p)===best),each=Math.floor(amt/ws.length/10)*10;ws.forEach((w,i)=>{const g=i===0?amt-each*(ws.length-1):each;w.stack+=g;w.won+=g;});prev=L;}
+/* фишки сброшенных выше последнего уровня (если были) */
+const rest=all.filter(x=>x.st==='fold').reduce((a,x)=>a+Math.max(0,x.c-prev),0);if(rest){const top=live.filter(p=>p.c===prev).sort((a,b)=>sc.get(b)-sc.get(a))[0];top.stack+=rest;top.won+=rest;}
+const ws=live.filter(p=>p.won>p.c);const hero=G.P[0];G.msg=ws.map(w=>`${w.hero?'Ты выигрываешь':w.nm+' выигрывает'} ${fm(bbOf(w.won))} бб — ${MON[Math.floor(sc.get(w)/1e6)]||['старшая карта','пара','две пары','сет'][Math.floor(sc.get(w)/1e6)]}`).join(' · ');
+sfx(ws.includes(hero)?'win':live.includes(hero)?'bad':'chip');gFinishHand();}
+function gFinishHand(){const G=GM;const busted=G.P.filter(p=>!p.out&&p.stack<=0);const left=alive().length;busted.sort((a,b)=>b.c-a.c).forEach((p,i)=>{p.out=true;p.place=left-busted.length+1+(busted.length-1-i);G.places.push(p);});
+G.phase='done';const hero=G.P[0];if(hero.out){G.over=true;G.place=hero.place;}else if(alive().length===1){G.over=true;G.place=1;}render(false);if(!G.over&&!G.dec.some(x=>x.hn===G.hn&&x.ch!=='fold')){const hn=G.hn,sd=G.order.filter(x=>x.show).length>1;setTimeout(()=>{if(G===GM&&G.hn===hn&&G.phase==='done')gNewHand();},(sd?2600:1300)*GSPD);}if(G.over)setTimeout(()=>{if(G===GM)gGameOver();},900);}
+function gGameOver(){const G=GM;if(G.fin)return;G.fin=true;const pay=PAY[G.cfg.n],prize=pay[G.place-1]||0,good=G.dec.filter(d=>d.good).length,loss=r1(G.dec.reduce((a,d)=>a+d.loss,0));
+const xp=good*3+(G.dec.length-good)+(G.place===1?50:prize?25:5);G.xp=xp;S.xp+=xp;S.games=S.games||[];S.games.push({ts:Date.now(),n:G.cfg.n,st:G.cfg.st,place:G.place,dec:G.dec.length,ok:good,loss,itm:prize>0});if(S.games.length>100)S.games=S.games.slice(-100);
+const d=today();S.days[d]=(S.days[d]||0)+G.dec.length;if(S.last!==d){const y=new Date();y.setDate(y.getDate()-1);S.streak=S.last===ymd(y)?(S.streak||0)+1:1;S.last=d;}S.bestStreak=Math.max(S.bestStreak||0,S.streak);
+G.newAch=checkAch();save();sfx(prize?'win':'end');render();}
+/* ---------- экран игры ---------- */
+function gTableQ(){const G=GM,al=G.order;return {N:al.length,hero:G.P[0].out?al[0].pos:G.P[0].pos,hand:G.P[0].cards||[],board:G.board,pot:G.phase==='act'?bbOf(G.dead):G.phase==='done'?0:bbOf(G.dead+al.reduce((a,p)=>a+p.c,0)),
+seats:al.map(p=>({p:p.pos,s:bbOf(p.stack),b:G.phase==='act'?bbOf(p.c):0,f:p.st==='fold',ai:p.st==='allin'&&p.c>0,nm:p.hero?'':p.nm,cards:!p.hero&&p.show?p.cards:null,eq:p.show&&p.eq!=null?p.eq:null,win:p.won>0&&G.phase==='done'?bbOf(p.won):0,turn:G.toAct===p,acted:p.act}))};}
+function vGame(){if(!GM){app.innerHTML=`<div class="wrap"><div class="ph"><h1>Игра с ботами</h1><p>Турбо-SNG: олл-ин или пас против 5 разных ботов. Карты сдаются честно, проценты считаются точно.</p></div>
+<div class="card stack" style="margin-top:14px"><div class="fl"><span>Игроков за столом</span>${seg('gn',GSET.n,[[3,'3'],[6,'6'],[8,'8']])}</div><div class="fl"><span>Стартовый стек</span>${seg('gst',GSET.st,[[10,'10 бб'],[15,'15 бб'],[20,'20 бб']])}</div><div class="fl"><span>Блайнды растут</span>${seg('glv',GSET.lv,[[5,'каждые 5'],[8,'каждые 8'],[12,'каждые 12']])}</div>
+<div class="fl"><span>Подсказки</span>${seg('gtip',GSET.tips?1:0,[[0,'Разбор в конце'],[1,'Сразу после хода']])}</div>
+<p class="note">Призовые места: ${PAY[GSET.n].map((p,i)=>`${i+1}-е — ${p}%`).join(', ')}. Каждое твоё решение тренажёр проверяет по тем же правилам, что и в задачах, и в конце показывает ошибки с ценой в бб.</p><button class="btn pri" data-a="gstart">Начать игру</button></div>
+<details class="lesson" style="margin-top:12px"><summary>Как устроена игра</summary><div class="lb"><p>Играем только до флопа: каждый твой ход — олл-ин, колл олл-ина или пас. Это стадия, где решаются турниры на 10–20 бб.</p><p>Колода перемешивается встроенным криптогенератором браузера — тем же способом, что в покер-румах. Боты не видят твоих карт и не знают, что придёт.</p><p>Когда олл-ин уравняли, карты открываются и показываются точные шансы: тренажёр перебирает все возможные доски. 70% значит, что такой олл-ин выигрывается 7 раз из 10, а не каждый раз.</p><p>Если уравняли несколько игроков с разными стеками, банк делится на основной и побочные — как в настоящем покере.</p></div></details>
+${(S.games||[]).length?`<h2 class="sec-h">Последние игры</h2><div class="card bars">${S.games.slice(-6).reverse().map(g=>`<div class="bar"><span>${g.place}-е место из ${g.n} · ${g.st} бб</span><span class="n">${g.itm?'в призах':'без приза'} · ошибок ${g.dec-g.ok}${g.loss?` (−${fm(g.loss)} бб)`:''}</span></div>`).join('')}</div>`:''}</div>`;return;}
+const G=GM;if(G.fin)return vGameOver();
+const hero=G.P[0],opts=G.toAct?gHeroOpts():null,al=alive();
+app.innerHTML=`<div class="qtop wrap"><button class="ib" data-a="gquit" aria-label="Выйти из игры">${IC.x}</button><div style="flex:1;font-size:13.5px;color:var(--mut)"><b style="color:var(--ink)">Раздача ${G.hn}</b> · блайнды ${gBB()/2}/${gBB()} · осталось ${al.length} из ${G.cfg.n}</div><button class="ib" data-a="snd" aria-label="Звук">${S.set.snd?IC.son:IC.soff}</button></div>
+<div class="wrap"><div class="tblwrap">${tableSVG(gTableQ())}</div>
+<div class="gmsg${G.msg?'':' e'}">${G.toAct?'Твой ход':esc(G.msg||(G.phase==='act'?'Игроки думают…':''))}</div>
+${G.tip?`<div class="gtip ${G.tip.v}">${esc(G.tip.t)}</div>`:''}
+${opts?`<div class="opts">${opts.map(([id,l,c],i)=>`<button class="opt ${c}" data-a="gact" data-id="${id}"><span class="hk">${i+1}</span>${esc(l)}</button>`).join('')}</div>`:''}
+${G.phase==='done'&&!G.over?`<button class="btn pri" data-a="gnext" id="nx">Следующая раздача</button>`:''}${G.over&&!G.fin?'<p class="note" style="text-align:center">Игра окончена…</p>':''}
+<div class="plist">${G.P.map(p=>`<div class="${p.out?'out':''}"><b>${esc(p.nm)}${!p.out&&p.pos?` <small>${p.pos}</small>`:''}</b><span>${p.hero?'это ты':esc(p.ds)}</span><em>${p.out?`${p.place}-е место`:fm(bbOf(p.stack))+' бб'}</em></div>`).join('')}</div></div>`;
+if(G.toAct){const b=$('.opt');if(b)b.focus({preventScroll:true});}}
+function vGameOver(){const G=GM,pay=PAY[G.cfg.n],prize=pay[G.place-1]||0,bad=G.dec.filter(d=>!d.good),loss=r1(bad.reduce((a,d)=>a+d.loss,0)),na=(G.newAch||[]).map(id=>ACH.find(a=>a[0]===id));
+app.innerHTML=`<div class="wrap"><div class="resh"><p class="mut" style="margin-bottom:12px">Игра окончена · ${G.hn} раздач</p><div class="ring">${ringSVG(prize?1:(G.cfg.n-G.place+1)/G.cfg.n,prize?'#f5c451':'#ef4444',8)}<b class="num">${G.place}<small>место из ${G.cfg.n}</small></b></div><h1>${G.place===1?'Победа!':prize?'В призах':'Без приза'}</h1><p>${prize?`Приз: ${prize}% призового фонда`:`Призовых мест: ${pay.length}`} · +${G.xp} опыта</p></div>
+${na.map(a=>`<div class="unlock"><i>🏆</i><div><b>Достижение: ${a[1]}</b><span>${a[2]}</span></div></div>`).join('')}
+<div class="k4" style="margin:14px 0"><div><b>${G.dec.length}</b><span>твоих решений</span></div><div><b>${G.dec.length-bad.length}</b><span>верных</span></div><div><b>${bad.length}</b><span>ошибок</span></div><div><b>${loss?'−'+fm(loss):'0'}</b><span>бб на ошибках</span></div></div>
+<div class="nextcard"><span class="nl">Что дальше</span><p>${bad.length?'Посмотри ошибки ниже — это самое полезное из игры. Потом можно сыграть ещё раз.':'Ни одной ошибки — отличная игра. Попробуй другой формат или больше игроков.'}</p><button class="btn pri" data-a="gagain">Сыграть ещё</button><div class="links"><button data-a="gsetup">Другие настройки</button><button data-a="nav" data-v="home">На главную</button></div></div>
+<h2 class="sec-h">${bad.length?`Ошибки · ${bad.length}`:'Твои решения'}</h2>${(bad.length?bad:G.dec).map(d=>`<div class="card" style="margin-bottom:8px"><div style="display:flex;align-items:center;gap:8px;margin-bottom:6px">${d.cards.map(mcard).join('')}<b style="margin-left:4px">Раздача ${d.hn} · ${d.pos} · ${fm(d.bb)} бб</b></div><div class="ans"><span class="pill ${d.good?'grn':'red'}">Ты: ${({fold:'пас',allin:'олл-ин',call:'колл'})[d.ch]}</span>${d.good?'':`<span class="pill grn">Лучше: ${({fold:'пас',allin:'олл-ин',call:'колл'})[d.cor]}</span>${d.loss?`<span class="pill red">≈ −${fm(d.loss)} бб</span>`:''}`}</div><p class="mut" style="font-size:14px">${esc(d.why)}</p></div>`).join('')||'<p class="mut">Тебе не пришлось принимать решений.</p>'}</div>`;}
+function gAct(a,ds){switch(a){
+case'gstart':gStart();break;case'gagain':gStart();break;case'gsetup':GM=null;render();break;
+case'gnext':if(GM&&GM.phase==='done'&&!GM.over)gNewHand();break;
+case'gact':gHero(ds.id);break;
+case'gquit':if(GM&&!GM.fin){if(confirm('Выйти из игры? Прогресс этой игры не сохранится.')){GM=null;render();}}else{GM=null;render();}break;
+case'gn':GSET.n=+ds.v;render(false);break;case'gst':GSET.st=+ds.v;render(false);break;case'glv':GSET.lv=+ds.v;render(false);break;case'gtip':GSET.tips=ds.v==='1';render(false);break;
+default:return false;}return true;}
+ACH.push(['sng1','Первая игра','Сыграть турбо-SNG с ботами',s=>(s.games||[]).length>=1],['sngitm','В призах','5 раз попасть в призы в игре с ботами',s=>(s.games||[]).filter(g=>g.itm).length>=5],['sngwin','Чемпион стола','Выиграть турбо-SNG',s=>(s.games||[]).some(g=>g.place===1)],['sngclean','Без единой ошибки','Сыграть SNG с 5+ решениями без ошибок',s=>(s.games||[]).some(g=>g.dec>=5&&g.ok===g.dec)]);
 /* учебник: таблицы рук */
 const BK=[['до 7 бб',5],['8–12 бб',10],['12–18 бб',15],['18–25 бб',21],['25–40 бб',32],['40+ бб',50]],RBK=[['8–12 бб',10],['12–18 бб',15],['18–25 бб',21]],VBK=[['до 7 бб',5],['8–12 бб',10],['12–18 бб',15]];
 const PCOL=['#0a4d30','#0e6b43','#22894f','#47a764','#86c47c','#c3dc86','#ecd98c'];
@@ -855,8 +1000,8 @@ ${row('Звук',seg('sndset',s.snd?'1':'0',[['1','Включён'],['0','Вык
 ${row('Сброс','<div id="rst"><button class="btn ghost" data-a="reset">Сбросить весь прогресс</button></div>')}</div></div>`;}
 
 /* ---------- действия ---------- */
-function act(a,ds){switch(a){
-case'nav':if(view==='quiz')return;sess=null;view=ds.v;render();break;
+function act(a,ds){if(gAct(a,ds))return;switch(a){
+case'nav':if(view==='quiz'||(view==='game'&&GM&&!GM.fin))return;if(ds.v==='game'&&GM&&GM.fin)GM=null;sess=null;view=ds.v;render();break;
 case'start':sess=buildSession(S.tot.n===0?'diag':'normal');view='quiz';render();break;
 case'review':if(!S.mis.length)return;sess=buildSession('review');view='quiz';render();break;
 case'skill':sess=buildSession('skill',ds.s);view='quiz';render();break;
@@ -887,8 +1032,8 @@ case'doreset':{const st=S.set;S=def();S.set=st;save();render();break;}}}
 document.addEventListener('click',e=>{if(e.target.id==='gsh'){glossSheet();return;}const b=e.target.closest('[data-a]');if(!b||b.disabled)return;act(b.dataset.a,b.dataset);});
 document.addEventListener('change',e=>{const c=e.target.dataset&&e.target.dataset.c;if(!c)return;const v=e.target.value;if(['tb','bk','rb','vb'].includes(c))LG[c]=+v;else LG[c]=v;if(c==='tb')LG.pos=LG.tb===2?'SB':(LG.sit==='call'?'BTN':'ALL');if(c==='sit'&&v==='call'&&LG.pos==='ALL')LG.pos=LG.tb===2?'SB':'BTN';if(c==='sit'&&v!=='call'&&LG.tb!==2)LG.pos='ALL';render(false);});
 document.addEventListener('input',e=>{if(e.target.id==='numin'){const m=$('#numerr');if(m)m.textContent='';}});
-document.addEventListener('keydown',e=>{if(view!=='quiz')return;if(e.target.id==='numin'&&e.key==='Enter'){e.preventDefault();const b=$('#numbtn');if(b&&!b.disabled)b.click();return;}if(e.target.tagName==='TEXTAREA'||e.target.tagName==='INPUT')return;const n=parseInt(e.key,10);if(n>=1&&n<=4){const b=document.querySelectorAll('.opt')[n-1];if(b&&!b.disabled)b.click();}else if(e.key==='Enter'){const nx=$('#nx');if(nx){e.preventDefault();nx.click();}}});
-window.__PT={tableSVG,preLine,pushEV,callRangePct,G,classify,ev,equity,PA,PP,pushPct,genQ,SKL,CTX,texture,scary,get S(){return S;}};
+document.addEventListener('keydown',e=>{if(view==='game'&&GM){if(e.target.tagName==='INPUT')return;const n=parseInt(e.key,10);if(n>=1&&n<=3){const b=document.querySelectorAll('.opt')[n-1];if(b)b.click();}else if(e.key==='Enter'){const nx=$('#nx');if(nx){e.preventDefault();nx.click();}}return;}if(view!=='quiz')return;if(e.target.id==='numin'&&e.key==='Enter'){e.preventDefault();const b=$('#numbtn');if(b&&!b.disabled)b.click();return;}if(e.target.tagName==='TEXTAREA'||e.target.tagName==='INPUT')return;const n=parseInt(e.key,10);if(n>=1&&n<=4){const b=document.querySelectorAll('.opt')[n-1];if(b&&!b.disabled)b.click();}else if(e.key==='Enter'){const nx=$('#nx');if(nx){e.preventDefault();nx.click();}}});
+window.__PT={setSpd:v=>{GSPD=v;},GSET,gStart,gHero,evf,exactJob,mcEq,cshuffle,get GM(){return GM;},tableSVG,preLine,pushEV,callRangePct,G,classify,ev,equity,PA,PP,pushPct,genQ,SKL,CTX,texture,scary,get S(){return S;}};
 render();initDB();
 }
 </script>
