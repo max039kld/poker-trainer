@@ -282,7 +282,7 @@ const app=$('#app');
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const R='23456789TJQKA',SG='♠♥♦♣';
 const rnd=(a,b)=>a+Math.random()*(b-a),ri=(a,b)=>Math.floor(rnd(a,b+1)),pick=a=>a[Math.floor(Math.random()*a.length)];
-const r1=x=>Math.round(x*10)/10,pl=(n,a,b,c)=>{const m=n%10,h=n%100;return m===1&&h!==11?a:m>=2&&m<=4&&(h<12||h>14)?b:c;},fm=x=>String(r1(x)).replace('.',','),pc=x=>Math.round(x);
+const r1=x=>Math.round(x*10)/10,rk=(k,p)=>`${kn(k)}: из 100 рук сильнее неё примерно ${Math.max(0,Math.round(p)-1)}`,pl=(n,a,b,c)=>{const m=n%10,h=n%100;return m===1&&h!==11?a:m>=2&&m<=4&&(h<12||h>14)?b:c;},fm=x=>String(r1(x)).replace('.',','),pc=x=>Math.round(x);
 const rname=r=>r===8?'10':R[r];
 const clone=o=>JSON.parse(JSON.stringify(o));
 const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;};
@@ -394,13 +394,13 @@ for(let i=0;i<ix;i++)seats[i].f=true;const sb=hp==='SB',inR=pct<=X,bd=Math.abs(p
 return evAgree(Qm({sk:'push',ctx,seats,hero:hp,hs,hand,key:k,pot:pot0(N),...ra(inR,bd,'allin'),
 text:`Все до тебя сбросили. Ты на ${hp} (${PD[hp]}), у тебя всего ${hs} бб.`,
 opts:sb?[op('fold'),op('limp','Доливка до 1 бб'),op('allin')]:[op('fold'),op('raise','Рейз до 2 бб'),op('allin')],
-ex:['Меньше 15 бб и ты первый в банке — только олл-ин или пас.',`С ${hp} при ${hs} бб в олл-ин идут примерно ${pc(X)}% рук.`,`${kn(k)} — топ ${pc(pct)}%. `+VLINE(inR,'Олл-ин.','Пас.',bd),sb?'Доливка с таким стеком — худший вариант: ты почти никогда не забираешь банк без вскрытия.':'Маленький рейз с таким стеком плох: если на него ответят олл-ином, придётся коллировать почти любой рукой. Олл-ин сразу чаще заставляет всех сбросить.']}),pushEV(hand,n,hs,sb?.5:0,N,X),'allin');};
+ex:['Меньше 15 бб и ты первый в банке — только олл-ин или пас.',`С ${hp} при ${hs} бб в олл-ин идут примерно ${pc(X)}% рук.`,`${rk(k,pct)}. `+VLINE(inR,'Олл-ин.','Пас.',bd),sb?'Доливка с таким стеком — худший вариант: ты почти никогда не забираешь банк без вскрытия.':'Маленький рейз с таким стеком плох: если на него ответят олл-ином, придётся коллировать почти любой рукой. Олл-ин сразу чаще заставляет всех сбросить.']}),pushEV(hand,n,hs,sb?.5:0,N,X),'allin');};
 G.sb=ctx=>{const N=S.set.max,hp='SB',short=ctx==='sb:short',hs=short?ri(7,15):ri(16,25),seats=mkSeats(N,hp,hs);seats.forEach(x=>{if(x.p!=='SB'&&x.p!=='BB')x.f=true;});seats[N-1].s=ri(10,50);
 let k,pct,X,inR,bd,a,ex;
 if(short){X=pushPct(1,hs);k=pickNear(PA,X,spr('sb'));pct=PA[k];inR=pct<=X;bd=Math.abs(pct-X)<=2.5;a=ra(inR,bd,'allin');
-ex=[`Ты в SB с ${hs} бб, все сбросили, остался только BB. До 15 бб играем олл-ин или пас.`,`Против одного игрока олл-ин из SB очень широкий: около ${pc(X)}% рук.`,`${kn(k)} — топ ${pc(pct)}%. `+VLINE(inR,'Олл-ин.','Пас.',bd),'Доливка и маленький рейз на таком стеке — ошибки: BB часто ответит олл-ином, и ты либо потеряешь вложенное, либо заколлируешь в плохой ситуации.'];}
+ex=[`Ты в SB с ${hs} бб, все сбросили, остался только BB. До 15 бб играем олл-ин или пас.`,`Против одного игрока олл-ин из SB очень широкий: около ${pc(X)}% рук.`,`${rk(k,pct)}. `+VLINE(inR,'Олл-ин.','Пас.',bd),'Доливка и маленький рейз на таком стеке — ошибки: BB часто ответит олл-ином, и ты либо потеряешь вложенное, либо заколлируешь в плохой ситуации.'];}
 else{X=45;k=pickNear(PP,X,spr('sb'));pct=PP[k];inR=pct<=X;bd=Math.abs(pct-X)<=3;a=ra(inR,bd,'raise');if(inR&&hs<=20&&PA[k]<=pushPct(1,15)*.6)a.ok.push('allin');
-ex=[`Ты в SB с ${hs} бб, все сбросили. С 16–25 бб рейзим примерно 45% рук, остальное пас.`,`${kn(k)} — топ ${pc(pct)}%. `+VLINE(inR,'Рейз.','Пас.',bd),'Доливка из SB — утечка: BB часто рейзит, и ты теряешь вложенное без борьбы.'];}
+ex=[`Ты в SB с ${hs} бб, все сбросили. С 16–25 бб рейзим примерно 45% рук, остальное пас.`,`${rk(k,pct)}. `+VLINE(inR,'Рейз.','Пас.',bd),'Доливка из SB — утечка: BB часто рейзит, и ты теряешь вложенное без борьбы.'];}
 const hand=deal(k),q=Qm({sk:'sb',ctx,seats,hero:hp,hs,hand,key:k,pot:pot0(N),...a,text:`Все сбросили до тебя. Ты в SB, у тебя ${hs} бб, у BB — ${seats[N-1].s} бб.`,
 opts:[op('fold'),op('limp','Доливка до 1 бб'),op('raise','Рейз до 2,5 бб'),op('allin')],ex});return short?evAgree(q,pushEV(hand,1,hs,.5,N,X),'allin'):q;};
 function callSpot(sk,ctx,vp,sv,hs,X,prem,txt,N=S.set.max,bonus=0){const hp='BB',rng=rangeC(X),eff=Math.min(sv,hs),A=N*.125,dead=vp==='SB'?0:.5,pot=2*eff+A+dead,call=eff-1,needRaw=call/(pot+bonus)*100,need=needRaw+prem;
@@ -421,7 +421,7 @@ else if(pct<=D){cor=['call'];if(Math.abs(pct-D)<=3)ok.push('fold');if(pct-T<=2)o
 else{cor=['fold'];if(pct-D<=3)ok=['call'];why='Слишком слабая рука даже с хорошей ценой — пас.';}
 return Qm({sk:'bb',ctx,seats,hero:'BB',hs,hand:deal(k),key:k,pot:pot0(N),cor,ok,text:`${vp} открылся рейзом до ${fm(size)} бб, остальные сбросили. Ты в BB, у тебя ${hs} бб.`,
 opts:[op('fold'),op('call',`Колл ${fm(size-1)} бб`),sh_?op('allin'):op('raise',`3-бет до ${fm(size*(vp==='SB'?3:3.5))} бб`)],
-ex:[`Ты уже вложил 1 бб и ходишь последним до флопа, поэтому защищаешься широко. Против ${vp} защищают примерно ${D}% рук, из них около ${T}% самых сильных — повторным рейзом${sh_?' (с 25 бб и меньше — сразу олл-ином)':''}.`,`${kn(k)} — топ ${pc(pct)}%. ${why}`]});};
+ex:[`Ты уже вложил 1 бб и ходишь последним до флопа, поэтому защищаешься широко. Против ${vp} защищают примерно ${D}% рук, из них около ${T}% самых сильных — повторным рейзом${sh_?' (с 25 бб и меньше — сразу олл-ином)':''}.`,`${rk(k,pct)}. ${why}`]});};
 G.vsopen=ctx=>{const N=S.set.max,P=POS[N],g=ctx.split(':')[1];let vp,hp;
 if(g==='sb'){vp='BTN';hp='SB';}else if(g==='late'){vp='CO';hp='BTN';}else{vp=posByGrp(N,'early',['HJ']);const after=P.slice(P.indexOf(vp)+1).filter(p=>p!=='SB'&&p!=='BB');hp=pick(after);}
 const T=g==='early'?4:g==='late'?7:12,C=g==='early'?9:g==='late'?15:0,size=g==='early'?2.3:2.2,[lo,hi]=DEEP[S.set.sp],hs=ri(Math.max(25,lo),hi),k=pickNear(PP,pick([T,C||T+4]),spr('vsopen')),pct=PP[k],info=kInfo(k);
@@ -434,7 +434,7 @@ else if(g==='sb'&&pct<=T+3){cor=['fold'];ok=['raise'];why='На границе: 
 else{cor=['fold'];if(g!=='sb'&&pct-C<=3)ok=['call'];why=g==='sb'?'Из SB без позиции колл — утечка. Либо 3-бет сильной рукой, либо пас.':'Слишком слабо против его рейза — пас.';}
 return Qm({sk:'vsopen',ctx,seats,hero:hp,hs,hand:deal(k),key:k,pot:pot0(N),cor,ok,text:`${vp} открылся рейзом до ${fm(size)} бб. Ты на ${hp} (${PD[hp]}), у тебя ${hs} бб.`,
 opts:[op('fold'),op('call',`Колл ${fm(size-(hp==='SB'?.5:0))} бб`),op('raise',`3-бет до ${fm(size*3)} бб`)],
-ex:[`Против рейза с ${vp} ${g==='sb'?'из SB играем «3-бет или пас»: примерно '+T+'% рук':'повторный рейз — примерно '+T+'% лучших рук, колл — ещё около '+(C-T)+'%'}.`,`${kn(k)} — топ ${pc(pct)}%. ${why}`]});};
+ex:[`Против рейза с ${vp} ${g==='sb'?'из SB играем «3-бет или пас»: примерно '+T+'% рук':'повторный рейз — примерно '+T+'% лучших рук, колл — ещё около '+(C-T)+'%'}.`,`${rk(k,pct)}. ${why}`]});};
 G.reshove=ctx=>{const N=S.set.max,P=POS[N],g=ctx.split(':')[1],vp=g==='vsEarly'?posByGrp(N,'early'):pick(['CO','BTN','SB']),after=P.slice(P.indexOf(vp)+1),hp=vp==='SB'?'BB':pick(after),hs=ri(10,25),sv=Math.max(hs+5,ri(20,55)),size=vp==='SB'?2.5:2.2,nv=behind(vp,N),
 Rb=nv>=5?7:nv===4?9:nv===3?12:nv===2?16:22,X=Math.min(70,Rb+(25-hs)*.5),k=pickNear(PA,X,spr('reshove')),pct=PA[k],inR=pct<=X,bd=Math.abs(pct-X)<=2.5,a=ra(inR,bd,'allin');
 if(hp==='BB'&&hs>=18&&!inR&&PP[k]<=X+12)a.ok.push('call');
@@ -442,18 +442,18 @@ const seats=mkSeats(N,hp,hs);const vi=P.indexOf(vp),hi_=P.indexOf(hp);seats.forE
 const posted=hp==='BB'?1:hp==='SB'?.5:0,hand=deal(k);
 return (Qm({sk:'reshove',ctx,seats,hero:hp,hs,hand,key:k,pot:pot0(N),...a,text:`${vp} (у него ${fm(sv)} бб) открылся рейзом до ${fm(size)} бб. Ты на ${hp}, у тебя ${hs} бб.`,
 opts:[op('fold'),op('call',`Колл ${fm(size-posted)} бб`),op('allin')],
-ex:[`С 10–25 бб лучший ответ на рейз — олл-ин или пас. Против ${vp} олл-ином поверх рейза идёт примерно ${pc(X)}% рук.`,`${kn(k)} — топ ${pc(pct)}%. `+VLINE(inR,'Олл-ин.','Пас.',bd),'Колл с таким стеком — частая утечка: на флопе ты чаще промахиваешься и теряешь вложенное. Олл-ин сразу часто забирает весь банк без вскрытия.']}));};
+ex:[`С 10–25 бб лучший ответ на рейз — олл-ин или пас. Против ${vp} олл-ином поверх рейза идёт примерно ${pc(X)}% рук.`,`${rk(k,pct)}. `+VLINE(inR,'Олл-ин.','Пас.',bd),'Колл с таким стеком — частая утечка: на флопе ты чаще промахиваешься и теряешь вложенное. Олл-ин сразу часто забирает весь банк без вскрытия.']}));};
 G.bubble=ctx=>{const N=S.set.max;
 if(ctx==='bub:call'){const vp=pick(['CO','BTN','SB']),hs=ri(9,20),sv=ri(35,70),X=Math.min(85,pushPct(behind(vp,N),10)*1.5);
 const q=callSpot('bubble',ctx,vp,sv,hs,X,7,`Пузырь: до призов остался 1 вылет. ${vp} с большим стеком (${sv} бб) поставил олл-ин — он покрывает тебя целиком.`);q.text=`Пузырь, до призов 1 вылет. ${vp} с большим стеком (${sv} бб) поставил олл-ин. Ты в BB, у тебя ${hs} бб.`;return q;}
 if(ctx==='bub:big'){const hp=pick(['CO','BTN','SB']),n=behind(hp,N),hs=ri(45,80),X=Math.min(80,openPct(n)*1.45),k=pickNear(PP,X,spr('bubble')),pct=PP[k],inR=pct<=X,bd=Math.abs(pct-X)<=3;
 const seats=mkSeats(N,hp,hs);seats.forEach((x,i)=>{if(x.p!==hp)x.s=ri(8,22);if(i<POS[N].indexOf(hp))x.f=true;});
 return Qm({sk:'bubble',ctx,bub:true,seats,hero:hp,hs,hand:deal(k),key:k,pot:pot0(N),...ra(inR,bd,'raise'),text:`Пузырь, до призов 1 вылет. Ты лидер по фишкам: ${hs} бб, у остальных 8–22 бб. Все сбросили до тебя, ты на ${hp}.`,
-opts:[op('fold'),op('raise','Рейз до 2,2 бб'),op('allin')],ex:['На пузыре средние и короткие стеки боятся вылететь и сбрасывают почти всё. Большой стек этим пользуется: открывай примерно в 1,5 раза шире обычного.',`Здесь это около ${pc(X)}% рук. ${kn(k)} — топ ${pc(pct)}%. `+VLINE(inR,'Рейз.','Пас.',bd),'Олл-ин большим стеком тут не нужен: рейз делает то же самое дешевле и не ставит под риск весь стек.']});}
+opts:[op('fold'),op('raise','Рейз до 2,2 бб'),op('allin')],ex:['На пузыре средние и короткие стеки боятся вылететь и сбрасывают почти всё. Большой стек этим пользуется: открывай примерно в 1,5 раза шире обычного.',`Здесь это около ${pc(X)}% рук. ${rk(k,pct)}. `+VLINE(inR,'Рейз.','Пас.',bd),'Олл-ин большим стеком тут не нужен: рейз делает то же самое дешевле и не ставит под риск весь стек.']});}
 const hp=posByGrp(N,pick(['mid','late'])),n=behind(hp,N),hs=ri(8,14),X=pushPct(n,hs)*.7,k=pickNear(PA,X,spr('bubble')),pct=PA[k],inR=pct<=X,bd=Math.abs(pct-X)<=2.5;
 const seats=mkSeats(N,hp,hs);seats.forEach((x,i)=>{if(i<POS[N].indexOf(hp))x.f=true;});const others=seats.filter(x=>x.p!==hp);const tiny=pick(others);tiny.s=r1(rnd(1.2,2.5));
 return Qm({sk:'bubble',ctx,bub:true,seats,hero:hp,hs,hand:deal(k),key:k,pot:pot0(N),...ra(inR,bd,'allin'),text:`Пузырь, до призов 1 вылет. У ${tiny.p} осталось всего ${fm(tiny.s)} бб — он скоро вылетит. Все сбросили до тебя, ты на ${hp} с ${hs} бб.`,
-opts:[op('fold'),op('raise','Рейз до 2 бб'),op('allin')],ex:[`Обычно с ${hp} и ${hs} бб в олл-ин идёт около ${pc(pushPct(n,hs))}% рук. Но за столом есть игрок, который вот-вот вылетит сам, и каждый его вылет приносит тебе деньги.`,`Поэтому сужаем олл-ины примерно до ${pc(X)}%. ${kn(k)} — топ ${pc(pct)}%. `+VLINE(inR,'Олл-ин.','Пас.',bd)]});};
+opts:[op('fold'),op('raise','Рейз до 2 бб'),op('allin')],ex:[`Обычно с ${hp} и ${hs} бб в олл-ин идёт около ${pc(pushPct(n,hs))}% рук. Но за столом есть игрок, который вот-вот вылетит сам, и каждый его вылет приносит тебе деньги.`,`Поэтому сужаем олл-ины примерно до ${pc(X)}%. ${rk(k,pct)}. `+VLINE(inR,'Олл-ин.','Пас.',bd)]});};
 
 const FR=['1/3 банка','половину банка','3/4 банка','размер банка','полтора банка'];
 function flopRule(cat,bi){switch(cat){case'monster':return{cor:['raise'],ok:['call']};case'overpair':case'tpgk':return{cor:['call'],ok:['raise']};case'tpwk':return{cor:['call'],ok:[]};case'pairdraw':return{cor:['call'],ok:['raise']};
@@ -508,16 +508,16 @@ function huPush(s){if(s<=5)return Math.min(100,88+(5-s)*3);if(s>=20)return 38;fo
 G.hu=ctx=>{const N=2,g=ctx.split(':')[1],ft='Финал: вы остались вдвоём. ';
 if(g==='sbpush'){const hs=ri(3,18),X=huPush(hs),k=pickNear(PA,X,spr('hu')),pct=PA[k],inR=pct<=X,bd=Math.abs(pct-X)<=3,seats=mkSeats(N,'SB',hs),hand=deal(k);seats[1].s=Math.max(hs+2,ri(15,60));
 return evAgree(Qm({N,sk:'hu',ctx,seats,hero:'SB',hs,hand,key:k,pot:pot0(N),...ra(inR,bd,'allin'),text:ft+`Ты на SB (он же кнопка), у тебя ${hs} бб, у соперника ${seats[1].s} бб.`,
-opts:[op('fold'),op('limp','Доливка до 1 бб'),op('allin')],ex:['Вдвоём диапазоны намного шире: соперник один, а блайнды вы ставите каждую раздачу.',`С SB при ${hs} бб олл-ин идёт примерно ${pc(X)}% рук. ${kn(k)} — топ ${pc(pct)}%. `+VLINE(inR,'Олл-ин.','Пас.',bd),'Доливка с коротким стеком даёт сопернику выбор: он рейзит и выбивает тебя из банка без вскрытия.']}),pushEV(hand,1,hs,.5,2,X),'allin');}
+opts:[op('fold'),op('limp','Доливка до 1 бб'),op('allin')],ex:['Вдвоём диапазоны намного шире: соперник один, а блайнды вы ставите каждую раздачу.',`С SB при ${hs} бб олл-ин идёт примерно ${pc(X)}% рук. ${rk(k,pct)}. `+VLINE(inR,'Олл-ин.','Пас.',bd),'Доливка с коротким стеком даёт сопернику выбор: он рейзит и выбивает тебя из банка без вскрытия.']}),pushEV(hand,1,hs,.5,2,X),'allin');}
 if(g==='bbcall'){const sv=ri(4,18),hs=ri(sv+2,50),X=huPush(sv),q=callSpot('hu',ctx,'SB',sv,hs,X,0,ft+`Соперник с SB поставил олл-ин на ${fm(sv)} бб.`,N);q.text=ft+`Соперник с SB поставил олл-ин на ${fm(sv)} бб. Ты в BB, у тебя ${hs} бб.`;return q;}
 if(g==='open'){const hs=ri(20,45),k=pickNear(PP,pick([75,90]),spr('hu')),pct=PP[k],seats=mkSeats(N,'SB',hs);seats[1].s=ri(20,60);let cor,ok=[];
 if(pct<=75){cor=['raise'];if(pct>50)ok=['limp'];}else if(pct<=90){cor=['limp'];ok=['raise','fold'];}else{cor=['fold'];ok=['limp'];}
 return Qm({N,sk:'hu',ctx,seats,hero:'SB',hs,hand:deal(k),key:k,pot:pot0(N),cor,ok,text:ft+`Ты на SB (он же кнопка), у тебя ${hs} бб, у соперника ${seats[1].s} бб.`,
-opts:[op('fold'),op('limp','Доливка до 1 бб'),op('raise','Рейз до 2 бб')],ex:['В хедз-апе SB ходит последним после флопа, поэтому играет очень широко: рейз примерно с 75% рук.','Следующие ~15% рук можно доливать — вдвоём это нормальный ход. Пасуем только самый мусор, около 10% худших рук.',`${kn(k)} — топ ${pc(pct)}%.`]});}
+opts:[op('fold'),op('limp','Доливка до 1 бб'),op('raise','Рейз до 2 бб')],ex:['В хедз-апе SB ходит последним после флопа, поэтому играет очень широко: рейз примерно с 75% рук.','Следующие ~15% рук можно доливать — вдвоём это нормальный ход. Пасуем только самый мусор, около 10% худших рук.',`${rk(k,pct)}.`]});}
 const hs=ri(18,45),T=15,D=70,k=pickNear(PP,pick([T,D,D]),spr('hu')),pct=PP[k],shv=hs<=25,third=shv?'allin':'raise',seats=mkSeats(N,'BB',hs);seats[0].b=2;seats[0].s=ri(20,60);let cor,ok=[];
 if(pct<=T){cor=[third];if(pct>T*.6)ok=['call'];}else if(pct<=D){cor=['call'];if(Math.abs(pct-D)<=4)ok.push('fold');if(pct-T<=3)ok.push(third);}else{cor=['fold'];if(pct-D<=4)ok=['call'];}
 return Qm({N,sk:'hu',ctx,seats,hero:'BB',hs,hand:deal(k),key:k,pot:pot0(N),cor,ok,text:ft+`Соперник с SB рейзит до 2 бб. Ты в BB, у тебя ${hs} бб.`,
-opts:[op('fold'),op('call','Колл 1 бб'),shv?op('allin'):op('raise','3-бет до 6 бб')],ex:['Против минимального рейза ты доплачиваешь 1 бб в банк 4 бб — нужно всего 25% шансов. Поэтому в хедз-апе защищай около 70% рук.',`Самые сильные ~15% — повторным рейзом${shv?' (с 25 бб и меньше — сразу олл-ином)':''}.`,`${kn(k)} — топ ${pc(pct)}%.`]});};
+opts:[op('fold'),op('call','Колл 1 бб'),shv?op('allin'):op('raise','3-бет до 6 бб')],ex:['Против минимального рейза ты доплачиваешь 1 бб в банк 4 бб — нужно всего 25% шансов. Поэтому в хедз-апе защищай около 70% рук.',`Самые сильные ~15% — повторным рейзом${shv?' (с 25 бб и меньше — сразу олл-ином)':''}.`,`${rk(k,pct)}.`]});};
 function exactEq(h,v,b){const used=new Set([...h,...v,...b]),deck=[];for(let c=0;c<52;c++)if(!used.has(c))deck.push(c);let w=0,n=0;const need=5-b.length,go=bb=>{const x=ev(h.concat(bb)),y=ev(v.concat(bb));w+=x>y?1:x===y?.5:0;n++;};
 if(need===2){for(let i=0;i<deck.length;i++)for(let j=i+1;j<deck.length;j++)go(b.concat([deck[i],deck[j]]));}else if(need===1){for(const c of deck)go(b.concat([c]));}else return equity(h,[v],b,6000);return w/n*100;}
 function eqOpts(val){const c=Math.max(5,Math.min(95,Math.round(val/5)*5)),vals=[c];for(const o of shuffle([-30,-20,-15,-10,10,15,20,30])){const x=c+o;if(x<3||x>97)continue;if(vals.every(y=>Math.abs(y-x)>=10))vals.push(x);if(vals.length===4)break;}vals.sort((a,b)=>a-b);
@@ -587,7 +587,7 @@ else if(pct<=X+14&&(info.pair||info.su)&&hs>=35&&g==='late'){cor=['call'];ok=['f
 else{cor=['fold'];if(pct-X<=4)ok=['raise'];why='Слишком слабая рука, чтобы вкладываться против нескольких игроков. Пас.';}
 return Qm({sk:'iso',ctx,seats,hero:hp,hs,hand:deal(k),key:k,pot:pot0(N),cor,ok,text:`${lim.join(' и ')} ${nl>1?'доплатили':'доплатил'} до 1 бб (лимп), остальные до тебя сбросили. Ты на ${hp}, у тебя ${hs} бб.`,
 opts:[op('fold'),op('call','Доплатить 1 бб'),op('raise',`Рейз до ${fm(size)} бб`),op('allin')],
-ex:[`Против лимперов рейзим уже, чем при обычном открытии (≈ ${pc(X)}% рук), и крупнее: 3 бб плюс 1 бб за каждого лимпера.`,`${kn(k)} — топ ${pc(pct)}%. ${why}`]});};
+ex:[`Против лимперов рейзим уже, чем при обычном открытии (≈ ${pc(X)}% рук), и крупнее: 3 бб плюс 1 бб за каждого лимпера.`,`${rk(k,pct)}. ${why}`]});};
 
 /* ответ на 3-бет после своего открытия */
 G.v3b=ctx=>{const N=S.set.max,P=POS[N],g=ctx.split(':')[1],hp=g==='early'?posByGrp(N,'early'):pick(['CO','BTN']),after=P.slice(P.indexOf(hp)+1),vp=pick(after),ip=!['SB','BB'].includes(vp)&&vp!=='BTN'?false:!['SB','BB'].includes(vp),
@@ -600,7 +600,7 @@ else{cor=['fold'];if(pct-C<=1.5&&hs>=35)ok=['call'];why='3-бет на микр�
 return Qm({sk:'v3b',ctx,seats,hero:hp,hs,hand:deal(k),key:k,pot:pot0(N),line:[['Префлоп',`${hi>0?P.slice(0,hi).join(', ')+' пас · ':''}<em>ты</em> рейз ${fm(open)} · <em>${vp}</em> 3-бет до ${fm(three)} · остальные пас`]],cor,ok,
 text:`Ты открылся до ${fm(open)} бб с ${hp}, у тебя ${hs} бб. ${vp} делает 3-бет до ${fm(three)} бб.`,
 opts:[op('fold'),op('call',`Колл ${fm(three-open)} бб`),op('raise',`4-бет до ${fm(three*2.3)} бб`),op('allin')],
-ex:[`Против 3-бета продолжаем узко: 4-бет примерно с ${T}% лучших рук (QQ+, AK), колл — ещё до ${C}% (пары 99–JJ, AQ, сильные одномастные), остальное пас.`,`${kn(k)} — топ ${pc(pct)}%. ${why}`]});};
+ex:[`Против 3-бета продолжаем узко: 4-бет примерно с ${T}% лучших рук (QQ+, AK), колл — ещё до ${C}% (пары 99–JJ, AQ, сильные одномастные), остальное пас.`,`${rk(k,pct)}. ${why}`]});};
 
 /* добор на ривере: ставить или чекать, когда тебе прочекали */
 G.rval=ctx=>{const N=S.set.max,g=ctx.split(':')[1],cats={strong:['monster','overpair','tpgk'],mid:['tpwk','mid'],weak:['low','ahigh','air']}[g],d=dealPost(5,[pick(cats)],55)||dealPost(5,cats,55);if(!d)return null;
@@ -1022,14 +1022,14 @@ function gradeHero(H,x,type){const k=kOf(x.cards[0],x.cards[1]),e=effBB(H,x),L=h
       const cor=c.ev>0?['call']:['fold'],ok=Math.abs(c.ev)<.3?[c.ev>0?'fold':'call']:[];return mk(cor,ok,`Против олл-ина ${sh.map(y=>y.pos).join(' и ')} твои шансы ≈ ${pc(eq)}%, для колла нужно ${pc(c.need)}% (доплатить ${fm(c.call/BB)} бб в банк ${fm(c.FP/BB)} бб).`,Math.abs(c.ev));}
     const nb=behindOf(H,x).length;
     if(H.nR===0&&!H.S.some(y=>y.pfa==='l')){if(x.pos==='BB')return null;
-      if(H.pf||e<=15){const X=H.pre.length===2?huPush(e):pushPct(Math.max(1,nb),e),pct=PA[k],inR=pct<=X;const pe=Math.abs(pushEV(x.cards,Math.max(1,nb),e,x.bet/BB,H.pre.length,X)),close=Math.abs(pct-X)<=2.5||pe<.3;return mk(inR?['allin']:['fold'],close?[inR?'fold':'allin']:[],`Все сбросили до тебя, у тебя ${fm(e)} бб на ${x.pos}. С таким стеком — олл-ин или пас: отсюда в олл-ин идут ≈ ${pc(X)}% рук, ${kn(k)} — топ ${pc(pct)}%.${close&&!(Math.abs(pct-X)<=2.5)?' Разница меньше 0,3 бб — оба решения нормальные.':''}`,pe);}
-      const X=H.pre.length===2?75:openPct(Math.max(1,nb)),pct=PP[k],inR=pct<=X;return mk(inR?['raise']:['fold'],(Math.abs(pct-X)<=3?[inR?'fold':'raise']:[]).concat(inR&&e<=20?['allin']:[]),`Первым в банк с ${x.pos} открываются рейзом ≈ ${pc(X)}% рук, ${kn(k)} — топ ${pc(pct)}%. Лимп первым — ошибка: только рейз или пас.`);}
+      if(H.pf||e<=15){const X=H.pre.length===2?huPush(e):pushPct(Math.max(1,nb),e),pct=PA[k],inR=pct<=X;const pe=Math.abs(pushEV(x.cards,Math.max(1,nb),e,x.bet/BB,H.pre.length,X)),close=Math.abs(pct-X)<=2.5||pe<.3;return mk(inR?['allin']:['fold'],close?[inR?'fold':'allin']:[],`Все сбросили до тебя, у тебя ${fm(e)} бб на ${x.pos}. С таким стеком — олл-ин или пас: отсюда в олл-ин идут ≈ ${pc(X)}% самых сильных рук. ${rk(k,pct)} — в эти ${pc(X)}% ${inR?'входит, поэтому олл-ин':'не входит, поэтому пас'}.${close&&!(Math.abs(pct-X)<=2.5)?' Разница меньше 0,3 бб — оба решения нормальные.':''}`,pe);}
+      const X=H.pre.length===2?75:openPct(Math.max(1,nb)),pct=PP[k],inR=pct<=X;return mk(inR?['raise']:['fold'],(Math.abs(pct-X)<=3?[inR?'fold':'raise']:[]).concat(inR&&e<=20?['allin']:[]),`Первым в банк с ${x.pos} открываются рейзом ≈ ${pc(X)}% самых сильных рук. ${rk(k,pct)} — в эти ${pc(X)}% ${inR?'входит, поэтому рейз':'не входит, поэтому пас'}. Лимп первым — ошибка: только рейз или пас.`);}
     if(H.nR===1){const op=H.S.find(y=>y.pfa==='r');if(!op)return null;const n=H.pre.length-1-H.pre.indexOf(op),pct=PP[k];
       if(x.pos==='BB'){const D=n>=5?25:n===4?30:n===3?40:n===2?55:65,Tt=n>=5?5:n===4?6:n===3?8:n===2?11:14,big=e<=25?'allin':'raise';let cor,ok=[];if(pct<=Tt){cor=[big];if(pct>Tt*.6)ok=['call'];}else if(pct<=D){cor=['call'];if(Math.abs(pct-D)<=3)ok=['fold'];if(pct-Tt<=2)ok.push(big);}else{cor=['fold'];if(pct-D<=3)ok=['call'];}
-        return mk(cor,ok,`Против рейза с ${op.pos} в BB защищают ≈ ${D}% рук, из них ≈ ${Tt}% самых сильных — повторным рейзом${e<=25?' (с 25 бб и меньше — олл-ином)':''}. ${kn(k)} — топ ${pc(pct)}%.`);}
-      if(e<=25){const X=Math.min(70,(n>=5?7:n===4?9:n===3?12:n===2?16:22)+(25-e)*.5),pa=PA[k],inR=pa<=X;return mk(inR?['allin']:['fold'],Math.abs(pa-X)<=2.5?[inR?'fold':'allin']:[],`С ${fm(e)} бб против рейза с ${op.pos} — олл-ин поверх или пас, ≈ ${pc(X)}% рук. ${kn(k)} — топ ${pc(pa)}%. Колл с таким стеком — утечка.`);}
+        return mk(cor,ok,`Против рейза с ${op.pos} в BB защищают ≈ ${D}% рук, из них ≈ ${Tt}% самых сильных — повторным рейзом${e<=25?' (с 25 бб и меньше — олл-ином)':''}. ${rk(k,pct)}.`);}
+      if(e<=25){const X=Math.min(70,(n>=5?7:n===4?9:n===3?12:n===2?16:22)+(25-e)*.5),pa=PA[k],inR=pa<=X;return mk(inR?['allin']:['fold'],Math.abs(pa-X)<=2.5?[inR?'fold':'allin']:[],`С ${fm(e)} бб против рейза с ${op.pos} — олл-ин поверх или пас, ≈ ${pc(X)}% самых сильных рук. ${rk(k,pa)} — в эти ${pc(X)}% ${inR?'входит, поэтому олл-ин':'не входит, поэтому пас'}. Колл с таким стеком — утечка.`);}
       const late=['CO','BTN','HJ'].includes(op.pos),Tt=x.pos==='SB'&&op.pos==='BTN'?12:late?7:4,C=x.pos==='SB'?0:late?15:9;let cor,ok=[];if(pct<=Tt){cor=['raise'];ok=['call'];}else if(pct<=C){cor=['call'];if(Math.abs(pct-C)<=3)ok.push('fold');}else{cor=['fold'];if(C&&pct-C<=3)ok=['call'];}
-      return mk(cor,ok,`Против рейза с ${op.pos}: 3-бет ≈ ${Tt}% лучших рук${C?`, колл — ещё до ${C}%`:', колл из SB без позиции — утечка'}. ${kn(k)} — топ ${pc(pct)}%.`);}
+      return mk(cor,ok,`Против рейза с ${op.pos}: 3-бет ≈ ${Tt}% лучших рук${C?`, колл — ещё до ${C}%`:', колл из SB без позиции — утечка'}. ${rk(k,pct)}.`);}
     return null;}
   if(L.toCall>0&&!H.pf){const pot=H.S.reduce((a,y)=>a+y.tot,0)+H.dead,eq=eqBoard(x.cards,oppRanges(H,x),H.board,1500),need=L.toCall/(pot+L.toCall)*100,loss=Math.abs(eq-need)/100*(pot+L.toCall)/BB;
     const why=`Ставка ${fm(L.toCall/BB)} бб в банк ${fm(pot/BB)} бб: для колла нужно ${pc(need)}% шансов. Против обычных рук соперника с такой игрой у тебя ≈ ${pc(eq)}%.`;
