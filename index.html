@@ -68,6 +68,7 @@ p{margin:0}
 <style>
 .qtop{display:flex;align-items:center;gap:12px;padding-top:14px;padding-bottom:6px}
 .qtop .x{width:44px;height:44px;border-radius:12px;font-size:20px;color:var(--mut)}
+.qtop .snd{font-size:22px;color:var(--gold)}
 .prog{flex:1;height:12px;background:var(--chip);border-radius:9px;overflow:hidden}
 .prog i{display:block;height:100%;background:linear-gradient(90deg,#d9a234,#f4cf6a);border-radius:9px;transition:width .3s}
 .cnt{font-size:14px;color:var(--mut);font-variant-numeric:tabular-nums}
@@ -503,7 +504,7 @@ equity:['Шансы на победу — основа любого колла. 
 
 /* ---------- состояние ---------- */
 const LK='pokerTrainer.v1';
-const def=()=>({v:1,upd:0,set:{max:6,sp:'hyper',fb:'end',len:10,goal:30,tt:'regular',timer:0},xp:0,streak:0,last:'',days:{},sk:{},ctx:{},err:{},mis:[],hist:[],tot:{n:0,c:0}});
+const def=()=>({v:1,upd:0,set:{max:6,sp:'hyper',fb:'end',len:10,goal:30,tt:'regular',timer:0,snd:true},xp:0,streak:0,last:'',days:{},sk:{},ctx:{},err:{},mis:[],hist:[],tot:{n:0,c:0}});
 function fix(o){const d=def();o=o&&typeof o==='object'?o:{};for(const k in d)if(o[k]===undefined||o[k]===null)o[k]=d[k];o.set=Object.assign(d.set,o.set||{});if(!Array.isArray(o.mis))o.mis=[];if(!Array.isArray(o.hist))o.hist=[];return o;}
 function load(){try{const t=localStorage.getItem(LK);if(t)return fix(JSON.parse(t));}catch(e){}return def();}
 let S=load(),sess=null,view='home',syncMsg='',pt=0;
@@ -554,10 +555,20 @@ const lab=(q,id)=>{if(id==='timeout')return 'Не успел';if(String(id).star
 const best=q=>q.sk==='equity'?`≈ ${pc(q.val)}%`:q.cor.map(c=>lab(q,c)).join(' или ');
 function eqBars(n){if(!n)return '';const row=(l,v,c)=>`<div><span>${l}</span><span class="b"><i style="width:${Math.min(100,v)}%;background:${c}"></i></span><b>${pc(v)}%</b></div>`;return `<div class="eqb">${n.eq!=null?row(n.eqL||'Твои шансы',n.eq,'var(--ok)'):''}${row('Нужно для колла',n.need,'var(--gold)')}</div>`;}
 
+/* ---------- звук ---------- */
+let AC=null;
+function actx(){if(!S.set.snd)return null;try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();if(AC.state==='suspended')AC.resume();return AC;}catch(e){return null;}}
+function tone(f,d,type,v,t0=0,f2){const a=actx();if(!a)return;const t=a.currentTime+t0,o=a.createOscillator(),g=a.createGain();o.type=type;o.frequency.setValueAtTime(f,t);if(f2)o.frequency.exponentialRampToValueAtTime(f2,t+d);g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(v,t+.01);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g).connect(a.destination);o.start(t);o.stop(t+d+.03);}
+function noise(d,v,t0=0,fq=2000,q=1.2){const a=actx();if(!a)return;const t=a.currentTime+t0,n=Math.floor(a.sampleRate*d),b=a.createBuffer(1,n,a.sampleRate),ch=b.getChannelData(0);for(let i=0;i<n;i++)ch[i]=(Math.random()*2-1)*Math.pow(1-i/n,4);const src=a.createBufferSource(),f=a.createBiquadFilter(),g=a.createGain();src.buffer=b;f.type='bandpass';f.frequency.value=fq;f.Q.value=q;g.gain.value=v;src.connect(f).connect(g).connect(a.destination);src.start(t);}
+const clack=(t0,v)=>{noise(.035,v,t0,4200,2.5);tone(2600+Math.random()*500,.03,'triangle',v*.12,t0);};
+const SFX={chip:()=>{clack(0,.55);clack(.07,.45);},chips:()=>{for(let i=0;i<6;i++)clack(i*.05+Math.random()*.015,.5);},fold:()=>noise(.16,.25,0,1100,.8),deal:()=>{noise(.07,.22,0,2200,.9);noise(.07,.22,.11,2200,.9);},
+ok:()=>{tone(784,.14,'triangle',.16);tone(1175,.28,'triangle',.16,.09);},fine:()=>{tone(698,.22,'triangle',.13);},bad:()=>{tone(233,.3,'sawtooth',.07,0,150);tone(220,.3,'square',.03,0,140);},
+tick:()=>tone(1500,.04,'square',.045),win:()=>{[523,659,784,1047].forEach((f,i)=>tone(f,.3,'triangle',.13,i*.11));clack(.5,.4);clack(.56,.35);},end:()=>{tone(523,.2,'triangle',.12);tone(659,.3,'triangle',.12,.15);}};
+const sfx=n=>{try{if(S.set.snd&&SFX[n])SFX[n]();}catch(e){}};
 /* ---------- таймер ---------- */
 let tmr=0;
 function stopT(){clearInterval(tmr);tmr=0;}
-function startT(q){const sec=S.set.timer;if(!sec)return;const tot=sec*(q.sk==='equity'?2:1)*1000,t0=Date.now();tmr=setInterval(()=>{const left=tot-(Date.now()-t0),bar=$('#tmb'),tx=$('#tmt');if(bar){bar.style.width=Math.max(0,left/tot*100)+'%';bar.style.background=left<3000?'var(--bad)':'var(--gold)';}if(tx)tx.textContent=Math.ceil(Math.max(0,left)/1000)+' с';if(left<=0){stopT();answer('timeout');}},100);}
+function startT(q){const sec=S.set.timer;if(!sec)return;const tot=sec*(q.sk==='equity'?2:1)*1000,t0=Date.now();let lastS=99;tmr=setInterval(()=>{const left=tot-(Date.now()-t0),bar=$('#tmb'),tx=$('#tmt'),cs_=Math.ceil(left/1000);if(left>0&&cs_<=3&&cs_<lastS){lastS=cs_;sfx('tick');}if(bar){bar.style.width=Math.max(0,left/tot*100)+'%';bar.style.background=left<3000?'var(--bad)':'var(--gold)';}if(tx)tx.textContent=Math.ceil(Math.max(0,left)/1000)+' с';if(left<=0){stopT();answer('timeout');}},100);}
 const HERO_ART=`<svg class="hero-art" viewBox="0 0 118 84" aria-hidden="true"><g transform="translate(30 6) rotate(-14 20 30)"><rect width="40" height="56" rx="6" fill="#fbfaf5" stroke="#cfc9b8"/><text x="5" y="17" font-size="16" font-weight="800" fill="#111418" font-family="Manrope">A</text><text x="6" y="30" font-size="12" fill="#111418">♠</text><text x="26" y="50" font-size="24" fill="#111418" text-anchor="middle">♠</text></g><g transform="translate(52 10) rotate(10 20 30)"><rect width="40" height="56" rx="6" fill="#fbfaf5" stroke="#cfc9b8"/><text x="5" y="17" font-size="16" font-weight="800" fill="#c8102e" font-family="Manrope">K</text><text x="6" y="30" font-size="12" fill="#c8102e">♥</text><text x="26" y="50" font-size="24" fill="#c8102e" text-anchor="middle">♥</text></g><g><ellipse cx="18" cy="74" rx="14" ry="5" fill="#8f1424"/><ellipse cx="18" cy="70" rx="14" ry="5" fill="#c8243a" stroke="#fff" stroke-dasharray="3 2"/><ellipse cx="18" cy="65" rx="14" ry="5" fill="#c8243a" stroke="#fff" stroke-dasharray="3 2"/><ellipse cx="104" cy="74" rx="12" ry="4.5" fill="#1d3a8c" stroke="#fff" stroke-dasharray="3 2"/><ellipse cx="104" cy="70" rx="12" ry="4.5" fill="#d9a234" stroke="#fff" stroke-dasharray="3 2"/></g></svg>`;
 /* ---------- экраны ---------- */
 function render(top){stopT();document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.v===view||(view==='res'&&b.dataset.v==='home')));$('#nav').hidden=view==='quiz';({home:vHome,quiz:vQuiz,res:vRes,stats:vStats,learn:vLearn,set:vSet}[view])();if(top!==false)window.scrollTo(0,0);}
@@ -576,14 +587,14 @@ app.innerHTML=`<section class="band"><div class="wrap">${seg('max',S.set.max,[[6
 <div class="stack"><button class="btn pri" data-a="start">${diag?`Начать диагностику · ${SKL.length} раздач`:`Новая серия · ${S.set.len} раздач`}</button>${S.mis.length?`<button class="btn ghost" data-a="review">Работа над ошибками · ${S.mis.length}${due&&due<S.mis.length?` (к повтору ${due})`:''}</button>`:''}</div></div></section>
 <div class="wrap"><div style="margin-top:16px">${focus}</div>${GROUPS.map(([gn,list])=>`<h2 class="sec-h">${gn}</h2><div class="skills">${list.map(s=>{const k=S.sk[s],l=lvl(k);return `<button class="sk" data-a="skill" data-s="${s}" aria-label="Тренировать: ${SK[s].n}"><span class="ic${l?'':' l0'}${SK[s].i==='♥'||SK[s].i==='♦'?' red':''}" aria-hidden="true">${SK[s].i}</span><span><h3>${SK[s].n}</h3><span class="meta">${k?`${pc(k.c/k.n*100)}% верно · ${k.n} разд. · ${LVN[l]}`:SK[s].s}</span><span class="dots">${[1,2,3,4,5].map(i=>`<i class="${i<=l?'f':''}"></i>`).join('')}</span></span><span class="go" aria-hidden="true">›</span></button>`;}).join('')}</div>`).join('')}</div>`;}
 function vQuiz(){const it=sess.qs[sess.i];if(!it.q)it.q=genQ(it.sk);const q=it.q,tot=sess.qs.length;
-app.innerHTML=`<div class="qtop wrap"><button class="x" data-a="quit" aria-label="Закончить серию">✕</button><div class="prog"><i style="width:${sess.i/tot*100}%"></i></div><span class="cnt">${sess.i+1}/${tot}</span></div>
+app.innerHTML=`<div class="qtop wrap"><button class="x" data-a="quit" aria-label="Закончить серию">✕</button><div class="prog"><i style="width:${sess.i/tot*100}%"></i></div><span class="cnt">${sess.i+1}/${tot}</span><button class="x snd" data-a="snd" aria-label="${S.set.snd?'Выключить звук':'Включить звук'}" aria-pressed="${S.set.snd}">${S.set.snd?'♪':'<s>♪</s>'}</button></div>
 <div class="wrap"><div class="tags"><span class="tag">${SK[q.sk].n}</span>${q.rev?'<span class="tag red">Повтор ошибки</span>':''}${q.retry?'<span class="tag red">Ещё раз</span>':''}${q.bub?'<span class="tag gold">Пузырь</span>':''}${q.sk==='equity'?'':`<span class="tag">${q.N===2?'хедз-ап':q.N+'-max'} · ${stg(q.hs)}</span>`}</div>
 ${S.set.timer?'<div class="tmr"><div class="tmbar"><i id="tmb"></i></div><span id="tmt"></span></div>':''}<div class="tblwrap">${tableSVG(q)}</div><p class="sit">${esc(q.text)}</p>
-${q.kind==='num'?`<div class="numrow"><input id="numin" type="number" inputmode="numeric" min="0" max="100" step="1" placeholder="Например, 45" aria-label="Твой ответ в процентах"><span>%</span><button class="btn pri" data-a="ansnum" id="numbtn">Ответить</button></div><p class="err" id="numerr" role="alert"></p>`:`<div class="opts" id="opts">${q.opts.map(o=>`<button class="opt" data-a="ans" data-id="${o.id}">${esc(o.l)}</button>`).join('')}</div>`}<div id="fb"></div></div>`;if(!it.a)startT(q);}
+${q.kind==='num'?`<div class="numrow"><input id="numin" type="number" inputmode="numeric" min="0" max="100" step="1" placeholder="Например, 45" aria-label="Твой ответ в процентах"><span>%</span><button class="btn pri" data-a="ansnum" id="numbtn">Ответить</button></div><p class="err" id="numerr" role="alert"></p>`:`<div class="opts" id="opts">${q.opts.map(o=>`<button class="opt" data-a="ans" data-id="${o.id}">${esc(o.l)}</button>`).join('')}</div>`}<div id="fb"></div></div>`;if(!it.a){startT(q);sfx('deal');}}
 const VD={ok:'Верно',fine:'Допустимо',bad:'Ошибка'};
 function explain(q,it){return `${it.r.loss?`<p class="loss">Цена ошибки: ≈ ${fm(it.r.loss)} бб</p>`:''}${it.r.v!=='ok'?`<p>Твой ответ: <b>${esc(lab(q,it.a))}</b>. ${q.sk==='equity'?'Правильно':'Лучше'}: <b>${esc(best(q))}</b>.</p>`:''}${q.ex.filter(Boolean).map(l=>`<p>${esc(l)}</p>`).join('')}${eqBars(q.nums)}`;}
-function answer(id){stopT();const it=sess.qs[sess.i],q=it.q;if(it.a)return;const r=record(q,id);it.a=id;it.r=r;sess.xp+=r.xp;
-if(S.set.fb==='now'){if(r.v==='bad'&&!q.retry&&!q.rev)sess.qs.push({q:Object.assign(clone(q),{retry:true,id:q.id+'r'})});
+function answer(id){stopT();const it=sess.qs[sess.i],q=it.q;if(it.a)return;{const o=q.opts.find(x=>x.id===id),ag=o?o.a:1;if(id!=='timeout')sfx(q.sk==='equity'?'chip':ag===0?'fold':ag>=3&&(id==='allin'||id==='b75')?'chips':'chip');}const r=record(q,id);it.a=id;it.r=r;sess.xp+=r.xp;
+if(S.set.fb==='now'){setTimeout(()=>sfx(r.v),id==='timeout'?0:220);if(r.v==='bad'&&!q.retry&&!q.rev)sess.qs.push({q:Object.assign(clone(q),{retry:true,id:q.id+'r'})});
 if(q.kind==='num'){$('#numin').disabled=true;$('#numbtn').disabled=true;}
 document.querySelectorAll('.opt').forEach(b=>{b.disabled=true;const v=b.dataset.id;if(q.cor.includes(v))b.classList.add('right');else if(q.ok.includes(v))b.classList.add('fine');if(v===id&&r.v==='bad')b.classList.add('wrong');});
 $('#fb').innerHTML=`<div class="fbk ${r.v}"><h3>${id==='timeout'?'Время вышло':r.v==='ok'?'Верно':r.v==='fine'?(q.kind==='num'?'Близко — засчитано':'Допустимо — засчитано'):'Ошибка'}</h3>${explain(q,it)}</div><button class="btn pri" data-a="next" id="nx">Дальше</button><div style="height:16px"></div>`;$('#nx').focus({preventScroll:true});$('#fb').scrollIntoView({behavior:'smooth',block:'start'});}
@@ -591,6 +602,7 @@ else nextQ();}
 function nextQ(){sess.i++;if(sess.i>=sess.qs.length)finish();else render();}
 function finish(){const its=sess.qs.filter(x=>x.a);if(!its.length){sess=null;view='home';render();return;}
 const d=today();if(S.last!==d){const y=new Date();y.setDate(y.getDate()-1);S.streak=S.last===ymd(y)?(S.streak||0)+1:1;S.last=d;}
+{const pr=its.filter(x=>x.r.v!=='bad').length/its.length;setTimeout(()=>sfx(pr>=.7?'win':'end'),250);}
 S.hist.push({ts:Date.now(),n:its.length,c:its.filter(x=>x.r.v!=='bad').length,xp:sess.xp,k:sess.kind});save();view='res';render();}
 function vRes(){const its=sess.qs.filter(x=>x.a),n=its.length,c=its.filter(x=>x.r.v!=='bad').length,p=pc(c/n*100),errs=its.filter(x=>x.r.v==='bad'),by={},et={};
 errs.forEach(x=>{(by[x.q.ctx]=by[x.q.ctx]||[]).push(x);et[x.r.et]=(et[x.r.et]||0)+1;});const lost=r1(its.reduce((a,x)=>a+(x.r.loss||0),0));const topEt=Object.entries(et).sort((a,b)=>b[1]-a[1])[0];
@@ -662,6 +674,7 @@ function vSet(){const s=S.set;app.innerHTML=`<section class="band"><div class="w
 <h2 style="font-size:18px">Скорость турниров</h2><div class="opt-row">${[['hyper','Гипер, 3 мин'],['turbo','Турбо, 5 мин'],['classic','Классика, 8–15 мин']].map(([v,l])=>`<button data-a="sp" data-v="${v}" class="${s.sp===v?'on':''}">${l}</button>`).join('')}</div><p class="note">От скорости зависят стеки в задачах и какие темы попадаются чаще.</p></div>
 <div class="card stack"><h2 style="font-size:18px">Разбор ответов</h2><div class="opt-row">${[['end','В конце серии'],['now','После каждой раздачи']].map(([v,l])=>`<button data-a="fb" data-v="${v}" class="${s.fb===v?'on':''}">${l}</button>`).join('')}</div><p class="note">После каждой раздачи: сразу видишь объяснение, а ошибку тренажёр повторит в конце этой же серии.</p>
 <h2 style="font-size:18px">Таймер на решение</h2><div class="opt-row">${[[0,'Выкл'],[15,'15 с'],[10,'10 с'],[7,'7 с']].map(([v,l])=>`<button data-a="timer" data-v="${v}" class="${s.timer===v?'on':''}">${l}</button>`).join('')}</div><p class="note">Как в игре: не успел — ошибка. В задачах «Сколько процентов?» времени вдвое больше.</p>
+<h2 style="font-size:18px">Звук</h2><div class="opt-row">${[['1','Включён'],['0','Выключен']].map(([v,l])=>`<button data-a="sndset" data-v="${v}" class="${(s.snd?'1':'0')===v?'on':''}">${l}</button>`).join('')}</div><p class="note">Фишки при колле и рейзе, сброс карт, сигнал верного и неверного ответа, тиканье таймера. Без разбора после каждой раздачи сигналы ответа не звучат, чтобы не подсказывать.</p>
 <h2 style="font-size:18px">Длина серии</h2><div class="opt-row">${[10,15,20].map(v=>`<button data-a="len" data-v="${v}" class="${s.len===v?'on':''}">${v} раздач</button>`).join('')}</div>
 <h2 style="font-size:18px">Цель на день</h2><div class="opt-row">${[20,30,50,80].map(v=>`<button data-a="goal" data-v="${v}" class="${s.goal===v?'on':''}">${v}</button>`).join('')}</div></div>
 <div class="card stack"><h2 style="font-size:18px">Резервная копия</h2><p class="note">Код с прогрессом: скопируй его, чтобы перенести вручную или сохранить.</p><div class="row"><button class="btn sec" data-a="exp">Показать код</button><button class="btn sec" data-a="imp">Вставить код</button></div><div id="io"></div></div>
@@ -684,6 +697,8 @@ case'len':S.set.len=+ds.v;save();render(false);break;
 case'goal':S.set.goal=+ds.v;save();render(false);break;
 case'tt':S.set.tt=ds.v;save();render(false);break;
 case'timer':S.set.timer=+ds.v;save();render(false);break;
+case'snd':{S.set.snd=!S.set.snd;save();const b=document.querySelector('[data-a=snd]');if(b&&view==='quiz'){b.innerHTML=S.set.snd?'♪':'<s>♪</s>';b.setAttribute('aria-pressed',S.set.snd);b.setAttribute('aria-label',S.set.snd?'Выключить звук':'Включить звук');}else render(false);if(S.set.snd)sfx('chip');break;}
+case'sndset':S.set.snd=ds.v==='1';save();render(false);if(S.set.snd)sfx('chips');break;
 case'exp':$('#io').innerHTML=`<textarea readonly aria-label="Код прогресса">${esc(JSON.stringify(S))}</textarea><button class="btn sec" data-a="copy">Скопировать</button>`;break;
 case'copy':{const t=$('#io textarea');try{navigator.clipboard.writeText(t.value).then(()=>{$('#io').insertAdjacentHTML('beforeend','<p class="note">Скопировано.</p>');},()=>{t.select();});}catch(e){t.select();}break;}
 case'imp':$('#io').innerHTML=`<textarea id="impt" aria-label="Вставь код прогресса"></textarea><button class="btn pri" data-a="doimp">Загрузить</button><p class="note" id="impm"></p>`;break;
