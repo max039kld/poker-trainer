@@ -1029,7 +1029,7 @@ function rzPresets(H,x,L){const pot=H.S.reduce((a,y)=>a+y.tot,0)+H.dead,BB=H.BB,
   else if(H.street===0){[[2.5,'×2,5'],[3,'×3'],[4,'×4']].forEach(([m,l])=>o.push([l,c(H.curBet*m)]));}
   else{[[.33,'⅓ банка'],[.5,'½ банка'],[.75,'¾ банка'],[1,'Банк']].forEach(([f,l])=>o.push([l,c(H.curBet===0?f*pot:x.bet+L.toCall+f*(pot+L.toCall))]));}
   o.push(['Олл-ин',L.maxTo]);const seen=new Set();return o.filter(([,v])=>{if(seen.has(v))return false;seen.add(v);return true;});}
-function heroPanel(){const G=GM,H=G.H,x=H.toAct;const L=hLegal(H,x),BB=H.BB,v=G.raiseTo!=null?G.raiseTo:L.minTo;let h='';
+function heroPanel(){const G=GM,H=G.H,x=H.toAct;const L=hLegal(H,x),BB=H.BB;if(G.raiseTo==null&&L.canRaise){const pr=rzPresets(H,x,L);G.raiseTo=pr.length>2?pr[1][1]:L.minTo;}const v=G.raiseTo!=null?G.raiseTo:L.minTo;let h='';
   if(L.canRaise&&!H.pf&&L.maxTo>L.minTo){h+=`<div class="rzp">${rzPresets(H,x,L).map(([l,val])=>`<button data-a="grz" data-v="${val}" class="${val===v?'on':''}">${l}</button>`).join('')}</div><div class="rzs"><input type="range" id="grange" min="${L.minTo}" max="${L.maxTo}" step="10" value="${v}" aria-label="Размер ставки"><b id="grv">${fm(v/BB)} бб</b></div>`;}
   const btns=[];if(L.fold)btns.push(['fold','Пас','a0']);if(L.check)btns.push(['check','Чек','a1']);else if(L.call)btns.push(['call',L.call>=x.stack?`Колл · олл-ин ${fm((x.bet+L.call)/BB)}`:`Колл ${fm(L.call/BB)}`,'a1']);
   if(L.canRaise){const isAll=H.pf||v>=L.maxTo||L.maxTo<=L.minTo;btns.push([isAll?'allin':'raise',isAll?`Олл-ин ${fm(L.maxTo/BB)}`:`${H.curBet?'Рейз до':'Ставка'} ${fm(v/BB)}`,isAll?'a3':'a2']);}
