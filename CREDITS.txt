@@ -1,1 +1,2 @@
 Звуки карт и фишек: Kenney Casino Audio (kenney.nl), лицензия CC0.
+Голос ходов: Piper, голос en_US-ryan-high (rhasspy/piper-voices).
