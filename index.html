@@ -1126,7 +1126,7 @@ function heroPanel(){const G=GM,H=G.H,x=H.toAct;const L=hLegal(H,x),BB=H.BB;if(G
   return h+`<div class="opts g3">${btns.map(([id,l,c],i)=>`<button class="opt ${c}" data-a="gact" data-id="${id}"><span class="hk">${i+1}</span>${esc(l)}</button>`).join('')}</div>`;}
 const STR=['Префлоп','Флоп','Тёрн','Ривер'];
 function vGame(){if(!GM){const full=GSET.mode==='full',stO=full?[[25,'25 бб'],[50,'50 бб'],[100,'100 бб']]:[[10,'10 бб'],[15,'15 бб'],[20,'20 бб']];if(!stO.some(o=>o[0]===GSET.st))GSET.st=stO[1][0];
-  if(GSET.where==='friends'){app.innerHTML=vFriends();return;}
+  if(GSET.where==='friends'){app.innerHTML=vFriends();netFill();return;}
   app.innerHTML=`<div class="wrap">${gTabs()}<div class="ph" style="margin-top:12px"><p>${full?'Полный холдем: ставки на всех улицах':'Олл-ин или пас: стадия, где решаются турниры'} против ${GSET.n-1} ${GSET.n-1===1?'бота':GSET.n-1<5?'ботов':'ботов'} с разными характерами. Карты сдаются честно, проценты считаются точно.</p></div>
 <div class="card stack" style="margin-top:14px"><div class="fl"><span>Режим</span>${seg('gmode',GSET.mode,[['full','Полный холдем'],['pf','Олл-ин или пас']])}</div><div class="fl"><span>Игроков за столом</span>${seg('gn',GSET.n,[[2,'2'],[3,'3'],[6,'6'],[8,'8']])}</div><div class="fl"><span>Стартовый стек</span>${seg('gst',GSET.st,stO)}</div><div class="fl"><span>Блайнды растут</span>${seg('glv',GSET.lv,[[5,'каждые 5'],[10,'каждые 10'],[15,'каждые 15']])}</div>
 <div class="fl"><span>Подсказки</span>${seg('gtip',GSET.tips?1:0,[[0,'Разбор в конце'],[1,'Сразу после хода']])}</div>
@@ -1233,7 +1233,7 @@ function mApply(M,e,myUid,myCards){const H=M.H;
   M.seq=e.s;return {k:'skip'};}
 /* ================= ИГРА С ДРУЗЬЯМИ (сервер Supabase) ================= */
 const NCFG={url:'https://myqbvqirefxepezcurgr.supabase.co',key:'sb_publishable_ENBD8rkAfXyAh21M6WEmJQ_XS5EQY8w',js:'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js'};
-const NET={st:'idle',sb:null,user:null,mode:'login',err:'',busy:false,tables:[],pub:null,chan:null,skew:0,cards:{},timers:[],ncfg:{mode:'full',n:6,st:50,lv:10,bots:true}};
+const NET={form:{},st:'idle',sb:null,user:null,mode:'login',err:'',busy:false,tables:[],pub:null,chan:null,skew:0,cards:{},timers:[],ncfg:{mode:'full',n:6,st:50,lv:10,bots:true}};
 GSET.where=GSET.where||'bots';
 const nLoad=src=>new Promise((ok,no)=>{if(window.supabase)return ok();const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=no;document.head.appendChild(s);});
 async function netInit(){if(window.__NETMOCK){NET.sb=window.__NETMOCK.sb;NET.api=window.__NETMOCK.api;}
@@ -1251,10 +1251,10 @@ async function netTables(){if(!NET.user)return;try{const {data}=await NET.sb.fro
 let netPushT=null;
 async function netPull(){try{const {data}=await NET.sb.from('pprogress').select('json,upd').eq('uid',NET.user.uid).maybeSingle();if(data&&data.upd>(S.upd||0)){const rem=fix(JSON.parse(data.json));S=rem;try{localStorage.setItem(LK,JSON.stringify(S));}catch(e){}render(false);}else netPush();}catch(e){}}
 function netPush(){if(!NET.user||!NET.sb||NET.api)return;clearTimeout(netPushT);netPushT=setTimeout(()=>{NET.sb.from('pprogress').upsert({uid:NET.user.uid,json:JSON.stringify(S),upd:S.upd||Date.now()}).then(()=>{},()=>{});},2500);}
-async function netLogin(){const em=($('#nem')||{}).value||'',pw=($('#npw')||{}).value||'',nm=($('#nnm')||{}).value||'';NET.err='';NET.busy=true;render(false);
+async function netLogin(){const em=NET.form.nem||($('#nem')||{}).value||'',pw=NET.form.npw||($('#npw')||{}).value||'',nm=NET.form.nnm||($('#nnm')||{}).value||'';NET.err='';NET.busy=true;render(false);
   try{if(NET.mode==='reg'){const r=await api('signup',{email:em,password:pw,name:nm});if(r.error){NET.err=r.error;NET.busy=false;render(false);return;}}
     const {error}=await NET.sb.auth.signInWithPassword({email:em.trim().toLowerCase(),password:pw});if(error){NET.err=/invalid/i.test(error.message)?'Неверная почта или пароль':'Не получилось войти';NET.busy=false;render(false);return;}
-    await netMe();}catch(e){NET.err='Нет связи с сервером';}NET.busy=false;render(false);const c=new URLSearchParams(location.search).get('t');if(c&&NET.user&&!NET.pub)netJoin(c);}
+    await netMe();NET.form.npw='';}catch(e){NET.err='Нет связи с сервером';}NET.busy=false;render(false);const c=new URLSearchParams(location.search).get('t');if(c&&NET.user&&!NET.pub)netJoin(c);}
 async function netLogout(){netLeaveView();try{await NET.sb.auth.signOut();}catch(e){}NET.user=null;NET.tables=[];render(false);}
 async function netCreate(){NET.busy=true;NET.err='';render(false);const r=await api('create',{cfg:NET.ncfg});NET.busy=false;if(r.error||!r.pub){NET.err=r.error||'Ошибка';render(false);return;}netEnter(r.pub);}
 async function netJoin(code){code=String(code||'').toUpperCase().replace(/[^A-Z0-9]/g,'');if(!code){NET.err='Введи код стола';render(false);return;}NET.busy=true;NET.err='';render(false);
@@ -1343,11 +1343,14 @@ case'nmode':NET.mode=NET.mode==='reg'?'login':'reg';NET.err='';render(false);ret
 case'nlogin':netLogin();return true;case'nlogout':netLogout();return true;
 case'nmode2':NET.ncfg.mode=ds.v;NET.ncfg.st=ds.v==='full'?50:25;render(false);return true;
 case'nn':NET.ncfg.n=+ds.v;render(false);return true;case'nst':NET.ncfg.st=+ds.v;render(false);return true;case'nlv':NET.ncfg.lv=+ds.v;render(false);return true;case'nbots':NET.ncfg.bots=ds.v==='1';render(false);return true;
-case'ncreate':netCreate();return true;case'njoin':netJoin(($('#ncode')||{}).value);return true;case'nopen':netJoin(ds.v);return true;
+case'ncreate':netCreate();return true;case'njoin':netJoin(NET.form.ncode||($('#ncode')||{}).value);return true;case'nopen':netJoin(ds.v);return true;
 case'nshare':{const url=ds.v,t='Садись за покерный стол '+NET.pub.code;if(navigator.share){navigator.share({title:'Покер-тренажёр',text:t,url}).catch(()=>{});}else{(navigator.clipboard?navigator.clipboard.writeText(url):Promise.reject()).then(()=>{const e=$('#nshr');if(e)e.textContent='Ссылка скопирована — отправь её друзьям';},()=>{prompt('Скопируй ссылку',url);});}return true;}
 case'nbot':case'nstart':case'nrm':(async()=>{NET.busy=true;NET.err='';render(false);const r=await api(a==='nbot'?'addbot':a==='nstart'?'start':'remove',{code:NET.pub.code,id:ds.v});NET.busy=false;if(r.error)NET.err=r.error;if(r.pub)onPub(r.pub);else render(false);})();return true;
 case'nexit':(async()=>{const host=NET.pub&&NET.user&&NET.pub.host===NET.user.uid;if(host&&!confirm('Закрыть стол? Все игроки выйдут из лобби.'))return;await api('leave',{code:NET.pub.code});netLeaveView();netTables();render(false);})();return true;
 }return false;}
+
+document.addEventListener('input',e=>{const id=e.target&&e.target.id;if(['nnm','nem','npw','ncode'].includes(id))NET.form[id]=e.target.value;});
+function netFill(){['nnm','nem','npw','ncode'].forEach(id=>{const e=$('#'+id);if(e&&NET.form[id]!=null&&e.value!==NET.form[id])e.value=NET.form[id];});}
 /* учебник: таблицы рук */
 const BK=[['до 7 бб',5],['8–12 бб',10],['12–18 бб',15],['18–25 бб',21],['25–40 бб',32],['40+ бб',50]],RBK=[['8–12 бб',10],['12–18 бб',15],['18–25 бб',21]],VBK=[['до 7 бб',5],['8–12 бб',10],['12–18 бб',15]];
 const PCOL=['#0a4d30','#0e6b43','#22894f','#47a764','#86c47c','#c3dc86','#ecd98c'];
