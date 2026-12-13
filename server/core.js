@@ -194,12 +194,13 @@ function hNext(H,from){const o=hOrder(H),n=o.length;for(let i=1;i<=n;i++){const 
 function hLegal(H,x){const toCall=Math.max(0,H.curBet-x.bet),others=hCanAct(H).filter(y=>y!==x).length,maxTo=x.bet+x.stack;
   const L={toCall,fold:toCall>0,check:toCall===0,call:toCall>0?Math.min(toCall,x.stack):0,maxTo,canRaise:!x.noRe&&others>0&&maxTo>H.curBet,minTo:0};
   L.minTo=Math.min(maxTo,H.curBet===0?H.BB:H.curBet+H.minR);
-  if(H.pf){if(H.street>0){L.canRaise=false;L.fold=false;L.check=true;L.call=0;}else{L.minTo=maxTo;if(toCall>0&&H.curBet<=H.BB&&!H.S.some(y=>y.ai&&y.bet>=H.BB&&y!==x&&y.pfa==='s')){L.call=0;}}}
+  if(H.pf){if(H.street>0){L.canRaise=false;L.fold=false;L.check=true;L.call=0;}else{L.minTo=maxTo;if(toCall>0&&H.curBet<=H.BB&&!H.S.some(y=>y!==x&&y.ai&&y.bet>x.bet&&(y.pfa==='s'||y.bet<H.BB))){if(L.call<x.stack)L.call=0;}}}
   return L;}
 function hAct(H,x,type,to){const L=hLegal(H,x),bb=v=>fm(v/H.BB);let moved=0;
   if(type==='fold'&&!L.fold)type=L.check?'check':'fold';
+  if(type==='check'&&!L.check)type=L.call?'call':'fold';
   if(type==='call'&&!L.call)type=L.check?'check':'fold';
-  if((type==='raise'||type==='allin')&&!L.canRaise){type=L.call?'call':'check';}
+  if((type==='raise'||type==='allin')&&!L.canRaise){type=L.call?'call':L.check?'check':'fold';}
   if(type==='fold'){x.f=true;x.la='Пас';x.lt='fold';}
   else if(type==='check'){x.la='Чек';x.lt='check';}
   else if(type==='call'){moved=hPut(H,x,L.call);x.la=x.ai?`Олл-ин ${bb(x.bet)}`:`Колл ${bb(x.bet)}`;x.lt=x.ai?'allin':'call';if(!H.street&&!x.pfa)x.pfa=H.nR?'c':'l';}
@@ -261,6 +262,7 @@ function botDecide(H,x){const L=hLegal(H,x),k=kOf(x.cards[0],x.cards[1]),sty=STY
   if(L.canRaise&&H.street<3&&eq>.3&&eq<.5&&Math.random()<ag*.16)return R('raise',r10(Math.min(x.stack+x.bet,H.curBet*2.7)));
   if(L.canRaise&&eq<.22&&L.toCall<pot*.6&&Math.random()<ag*.04+hb*.3)return R('raise',r10(Math.min(x.stack+x.bet,H.curBet*2.8)));
   if(eq>=need-sty.cl-drawB-hb)return R(L.call?'call':'check');if(Math.random()<ag*.05&&L.toCall<pot*.4)return R('call');return R('fold');}
+
 
 /* ===== серверная логика стола (общая для сервера и тестов) ===== */
 const TURN_MS=30000,AWAY_MS=4000,EVKEEP=80;
