@@ -1413,7 +1413,9 @@ function onPub(pub){if(!pub)return;const old=NET.pub;if(old&&old.code===pub.code
   if(!GM||!GM.net||GM.code!==pub.code){netStartGM(pub,old);return;}
   const G=GM;pub.seats.forEach(q=>{const p=G.P.find(p=>p.id===q.id);if(p){p.away=q.away;p.left=q.left;p.ds=netDs(q);}});
   if(pub.seq>G.qSeq){const first=pub.ev.length?pub.ev[0].s:pub.seq+1;if(first>G.qSeq+1){netResync(pub);return;}pub.ev.forEach(e=>{if(e.s>G.qSeq){G.q.push(e);G.qSeq=e.s;}});netRun();}
-  else{netTimers();if(!G.busy)render(false);}}
+  else{netTimers();if(!G.busy)render(false);netVerify();}}
+/* самопроверка: если стол на экране разошёлся с сервером (другой флоп, другая раздача) — перерисовать по серверу */
+function netVerify(){const G=GM,pub=NET.pub;if(!G||!G.net||G.busy||G.q.length||!pub||!pub.H||!G.M||!G.M.H||pub.seq!==G.qSeq)return;const a=G.M.H,b=pub.H;if(G.M.hn!==pub.hn||(a.board||[]).join()!==(b.board||[]).join()){NET.vf=(NET.vf||0)+1;if(NET.vf<4)netResync(pub);}else NET.vf=0;}
 const netDs=q=>q.bot?(BOTS.find(b=>b[0]===q.nm)||[0,0,'бот'])[2]:q.left?'вышел из-за стола':q.away>=2?'не отвечает — ходы делаются автоматически':'игрок';
 function netMkGM(pub){const G={net:true,code:pub.code,cfg:{n:pub.seats.length,mode:pub.cfg.mode,st:pub.cfg.st,lv:pub.cfg.lv,tips:false},dec:[],msg:'',tip:null,phase:'play',wait:false,places:[],ha:{o:0,b:0},tok:0,q:[],qSeq:0,busy:false,hn:pub.hn,lvl:pub.lvl};return G;}
 async function netStartGM(pub,old){const G=netMkGM(pub);GM=G;view='game';const me=netSeat(pub);
@@ -1441,7 +1443,7 @@ async function netRun(){const G=GM;if(!G||!G.net||G.busy)return;G.busy=true;G.wa
       const hero=H.S.find(x=>x.pl.hero);if(hero)netCountHand(hero);G.anim={win:1};G.phase='done';sfx(hero&&hero.won?'win':'pot');render(false);G.anim=null;await nSleep(1400);continue;}
     if(e.t==='over'){mApply(M,e);G.over=true;render(false);await nSleep(1500);if(GM===G)netOver();continue;}
   }}catch(err){console.error(err);G.busy=false;if(NET.pub)netResync(NET.pub);return;}
-  G.busy=false;if(GM!==G)return;const H=G.H;G.wait=!!(H&&H.toAct&&H.toAct.pl.hero&&G.phase==='play'&&!H.over);if(G.wait&&!gPreFire(G))sfx('turn');if(G.wait)G.raiseTo=null;render(false);netTimers();}
+  G.busy=false;if(GM!==G)return;const H=G.H;G.wait=!!(H&&H.toAct&&H.toAct.pl.hero&&G.phase==='play'&&!H.over);if(G.wait&&!gPreFire(G))sfx('turn');if(G.wait)G.raiseTo=null;render(false);netTimers();netVerify();}
 function netCountHand(hero){S.gdays=S.gdays||{};const td=today();S.gdays[td]=(S.gdays[td]||0)+1;if(dayCheck()){GM.tip={v:'ok',t:'День выполнен: теория и практика · +40 опыта'};}const t=S.gst=S.gst||{h:0,vp:0,pr:0};t.h++;if(['c','l','r','3','s'].includes(hero.pfa))t.vp++;if(['r','3','s'].includes(hero.pfa))t.pr++;save();}
 function netOver(){const G=GM;if(!G||G.fin)return;const me=G.P.find(p=>p.hero);G.over=true;if(!me){G.fin=true;G.place=0;G.xp=0;render();return;}const pp=(NET.pub&&NET.pub.places||[]).find(x=>x.id===me.id);G.place=me.place||(pp&&pp.place)||1;gGameOver();}
 /* таймеры: автоход по истечении времени и следующая раздача */
